@@ -1,0 +1,106 @@
+[gd_scene format=3 uid="uid://1owsyi01i0hx"]
+
+[ext_resource type="Script" uid="uid://b675mnjkbrbhj" path="res://scripts/order_panel.gd" id="1_hej4w"]
+
+[node name="OrderPanel" type="Node2D" unique_id=517063915]
+
+[node name="OrderPanel" type="Panel" parent="." unique_id=1416698644]
+offset_right = 1152.0
+offset_bottom = 642.0
+script = ExtResource("1_hej4w")
+
+[node name="CancelButton" type="Button" parent="OrderPanel" unique_id=1485946722]
+layout_mode = 0
+offset_left = 919.0
+offset_top = 478.0
+offset_right = 1136.0
+offset_bottom = 548.0
+text = "Back to map"
+
+[node name="ConfirmButton" type="Button" parent="OrderPanel" unique_id=1606430354]
+layout_mode = 0
+offset_left = 917.0
+offset_top = 557.0
+offset_right = 1136.0
+offset_bottom = 627.0
+text = "Sign order"
+
+[node name="TargetButtons" type="HBoxContainer" parent="OrderPanel" unique_id=1885650738]
+layout_mode = 0
+offset_top = 559.0
+offset_right = 127.0
+offset_bottom = 628.0
+
+[node name="NovaLibya" type="Button" parent="OrderPanel/TargetButtons" unique_id=1364481858]
+layout_mode = 2
+text = "Nova Libya"
+
+[node name="Numidia" type="Button" parent="OrderPanel/TargetButtons" unique_id=209757361]
+layout_mode = 2
+text = "Numidia"
+
+[node name="Africa" type="Button" parent="OrderPanel/TargetButtons" unique_id=1884249575]
+layout_mode = 2
+text = "Africa"
+
+[node name="ActionButtons" type="HBoxContainer" parent="OrderPanel" unique_id=1976324096]
+layout_mode = 0
+offset_top = 465.0
+offset_right = 1142.0
+offset_bottom = 520.0
+
+[node name="Attack" type="Button" parent="OrderPanel/ActionButtons" unique_id=1709964772]
+layout_mode = 2
+text = "Attack"
+
+[node name="Defend" type="Button" parent="OrderPanel/ActionButtons" unique_id=74633306]
+layout_mode = 2
+text = "Defend"
+
+[node name="Retreat" type="Button" parent="OrderPanel/ActionButtons" unique_id=20847471]
+layout_mode = 2
+text = "Retreat"
+
+[node name="SubjectButtons" type="HBoxContainer" parent="OrderPanel" unique_id=130157339]
+layout_mode = 0
+offset_top = 386.0
+offset_right = 381.0
+offset_bottom = 421.0
+
+[node name="Legion" type="Button" parent="OrderPanel/SubjectButtons" unique_id=1808931505]
+layout_mode = 2
+text = "Legion 1"
+
+[node name="Legion2" type="Button" parent="OrderPanel/SubjectButtons" unique_id=1743899265]
+layout_mode = 2
+text = "Legion 2"
+
+[node name="Legion3" type="Button" parent="OrderPanel/SubjectButtons" unique_id=1307234377]
+layout_mode = 2
+text = "Legion 3"
+
+[node name="Legion4" type="Button" parent="OrderPanel/SubjectButtons" unique_id=1110956131]
+layout_mode = 2
+text = "Legion 4"
+
+[node name="Legion5" type="Button" parent="OrderPanel/SubjectButtons" unique_id=1336394160]
+layout_mode = 2
+text = "Legion 5"
+
+[node name="OrderLabel" type="Label" parent="OrderPanel" unique_id=1406922514]
+layout_mode = 0
+offset_left = 2.0
+offset_top = 248.0
+offset_right = 1153.0
+offset_bottom = 308.0
+text = "TEXT OF ORDER"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Label" type="Label" parent="OrderPanel" unique_id=1435092108]
+layout_mode = 0
+offset_right = 1154.0
+offset_bottom = 54.0
+text = "Praeceptum"
+horizontal_alignment = 1
+vertical_alignment = 1

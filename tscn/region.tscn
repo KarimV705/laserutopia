@@ -1,0 +1,24 @@
+[gd_scene format=3 uid="uid://b38485txiyu4j"]
+
+[ext_resource type="Script" uid="uid://n1x0hhchh4ex" path="res://scripts/region.gd" id="1_it8d2"]
+
+[node name="region" type="Area2D" unique_id=91000409]
+script = ExtResource("1_it8d2")
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="." unique_id=101622943]
+position = Vector2(181.6, 33.600002)
+polygon = PackedVector2Array(-311.6, -26.600002, -185.6, 39.399998, -6.600006, 26.399998, 43.399994, -43.600002, -37.600006, -140.6, -138.6, -162.6, -317.6, -109.600006)
+
+[node name="Polygon2D" type="Polygon2D" parent="." unique_id=901318635]
+position = Vector2(181.6, 33.600002)
+polygon = PackedVector2Array(-318.2612, -109.10408, -137.86115, -161.90408, -37.76117, -139.90408, 44.73889, -44.204056, -5.861145, 26.195953, -185.1612, 39.395966, -311.66122, -26.60405)
+uv = PackedVector2Array(-318.2612, -109.10408, -137.86115, -161.90408, -37.76117, -139.90408, 44.73889, -44.204056, -5.861145, 26.195953, -185.1612, 39.395966, -311.66122, -26.60405)
+
+[node name="Label" type="Label" parent="." unique_id=372519480]
+offset_left = -47.0
+offset_top = -12.0
+offset_right = 49.0
+offset_bottom = 11.0
+mouse_filter = 1
+horizontal_alignment = 1
+vertical_alignment = 1

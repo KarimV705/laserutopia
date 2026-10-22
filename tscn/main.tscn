@@ -1,0 +1,303 @@
+[gd_scene format=3 uid="uid://byu85lidewgn0"]
+
+[ext_resource type="Script" uid="uid://chogjwhktn8qj" path="res://scripts/world_map.gd" id="1_qtm2r"]
+[ext_resource type="PackedScene" uid="uid://b38485txiyu4j" path="res://tscn/region.tscn" id="2_8wxc5"]
+[ext_resource type="Script" uid="uid://cindnojf5kv40" path="res://scripts/camera_controller.gd" id="2_a7rub"]
+[ext_resource type="Script" uid="uid://blqj0emofkkln" path="res://scripts/game_state_panel.gd" id="3_8wxc5"]
+[ext_resource type="Script" uid="uid://b11xdiew1bpou" path="res://scripts/blocker.gd" id="5_8kplt"]
+[ext_resource type="PackedScene" uid="uid://1owsyi01i0hx" path="res://tscn/order_panel.tscn" id="5_g6ans"]
+[ext_resource type="Texture2D" uid="uid://d3if6ex4icpie" path="res://images/map-of-africa-before-colonization-here-the-source-v0-e8l93uleznwd1.webp" id="7_ao1ln"]
+
+[node name="Main" type="Node2D" unique_id=892917215]
+
+[node name="WorldMap" type="Node2D" parent="." unique_id=462550274]
+script = ExtResource("1_qtm2r")
+
+[node name="Camera2D" type="Camera2D" parent="WorldMap" unique_id=532825473]
+script = ExtResource("2_a7rub")
+
+[node name="Regions" type="Node2D" parent="WorldMap" unique_id=50880522]
+
+[node name="MapOfAfricaBeforeColonizationHereTheSourceV0E8l93Uleznwd1" type="Sprite2D" parent="WorldMap/Regions" unique_id=1304713354]
+position = Vector2(867, 1453)
+scale = Vector2(2.6439815, 2.4182613)
+texture = ExtResource("7_ao1ln")
+
+[node name="Numidia" parent="WorldMap/Regions" unique_id=91000409 instance=ExtResource("2_8wxc5")]
+position = Vector2(1428, 487)
+region_name = "Egypth"
+
+[node name="CollisionPolygon2D" parent="WorldMap/Regions/Numidia" index="0" unique_id=101622943]
+position = Vector2(187.00003, 33.999996)
+polygon = PackedVector2Array(-527.6, 56.400024, -714.6, 115.400024, -836.6, 63.400024, -886, -21, -868, -143, -825, -248, -794, -288, -704, -282, -659, -261, -648, -217, -561, -205, -530.6, -140.59998)
+
+[node name="Polygon2D" parent="WorldMap/Regions/Numidia" index="1" unique_id=901318635]
+position = Vector2(186.00003, 34.000027)
+color = Color(1, 1, 0.27450982, 0.4745098)
+polygon = PackedVector2Array(-527.6, 56.400024, -714.6, 115.400024, -836.6, 63.400024, -886, -21, -868, -143, -825, -248, -794, -288, -704, -282, -659, -261, -648, -217, -561, -205, -530.6, -140.59998)
+uv = PackedVector2Array(-384.59998, -576.6, -181.59998, -570.6, -111.599976, -556.6, -78.599976, -466.59998, -97.599976, -386.59998, -26.599976, -274.59998, 29.400024, -184.59998, 61.400024, -64.599976, 110.400024, -21.599976, 114.400024, 36.400024, -1.5999756, 160.40002, -114.599976, 565.4, -335.59998, 537.4, -337.59998, 424.40002, -319.3656, 107.35358, -311.66122, -26.60405, -512.6, 63.400024, -746.6, 121.400024, -836.6, 63.400024, -838.6, -199.59998, -662.6, -476.59998, -613.6, -605.6, -535.6, -640.6)
+
+[node name="Egypth4" parent="WorldMap/Regions" unique_id=1599306573 instance=ExtResource("2_8wxc5")]
+position = Vector2(2553, 1590)
+region_name = "Egypth"
+
+[node name="CollisionPolygon2D" parent="WorldMap/Regions/Egypth4" index="0" unique_id=101622943]
+position = Vector2(192.00003, 37.000027)
+polygon = PackedVector2Array(-553, -246, -609, -183, -690, -128, -1055, -175, -1334, -212, -1385, -401, -1158, -463, -1012, -556, -1000, -494, -945, -410, -874, -378, -806, -405, -755, -478, -713, -548, -658, -550, -607, -532, -553, -498, -497, -443, -467, -397, -504, -317)
+
+[node name="Polygon2D" parent="WorldMap/Regions/Egypth4" index="1" unique_id=901318635]
+position = Vector2(185.99991, 31.000027)
+color = Color(0.18841752, 0.7122495, 1.1551381e-06, 0.5372549)
+polygon = PackedVector2Array(-553, -246, -609, -183, -690, -128, -1055, -175, -1334, -212, -1385, -401, -1158, -463, -1012, -556, -1000, -494, -945, -410, -874, -378, -806, -405, -755, -478, -713, -548, -658, -550, -607, -532, -553, -498, -497, -443, -467, -397, -504, -317)
+uv = PackedVector2Array(-384.59998, -576.6, -181.59998, -570.6, -111.599976, -556.6, -78.599976, -466.59998, -97.599976, -386.59998, -26.599976, -274.59998, 29.400024, -184.59998, 61.400024, -64.599976, 110.400024, -21.599976, 114.400024, 36.400024, -1.5999756, 160.40002, -114.599976, 565.4, -335.59998, 537.4, -337.59998, 424.40002, -319.3656, 107.35358, -311.66122, -26.60405, -512.6, 63.400024, -746.6, 121.400024, -836.6, 63.400024, -838.6, -199.59998, -662.6, -476.59998, -613.6, -605.6, -535.6, -640.6)
+
+[node name="Egypth3" parent="WorldMap/Regions" unique_id=183345123 instance=ExtResource("2_8wxc5")]
+position = Vector2(2323, 1441)
+region_name = "Egypth"
+
+[node name="CollisionPolygon2D" parent="WorldMap/Regions/Egypth3" index="0" unique_id=101622943]
+position = Vector2(187.00003, 29.000027)
+polygon = PackedVector2Array(-578, -255, -644, -229, -714, -261, -773, -348, -780, -405, -755, -478, -713, -548, -658, -550, -607, -532, -553, -498, -497, -443, -481, -400)
+
+[node name="Polygon2D" parent="WorldMap/Regions/Egypth3" index="1" unique_id=901318635]
+position = Vector2(185.99991, 31.000027)
+color = Color(1, 1, 0.27450982, 0.5372549)
+polygon = PackedVector2Array(-578, -255, -644, -229, -714, -261, -773, -348, -780, -405, -755, -478, -713, -548, -658, -550, -607, -532, -553, -498, -497, -443, -481, -400)
+uv = PackedVector2Array(-384.59998, -576.6, -181.59998, -570.6, -111.599976, -556.6, -78.599976, -466.59998, -97.599976, -386.59998, -26.599976, -274.59998, 29.400024, -184.59998, 61.400024, -64.599976, 110.400024, -21.599976, 114.400024, 36.400024, -1.5999756, 160.40002, -114.599976, 565.4, -335.59998, 537.4, -337.59998, 424.40002, -319.3656, 107.35358, -311.66122, -26.60405, -512.6, 63.400024, -746.6, 121.400024, -836.6, 63.400024, -838.6, -199.59998, -662.6, -476.59998, -613.6, -605.6, -535.6, -640.6)
+
+[node name="Egypth2" parent="WorldMap/Regions" unique_id=496763730 instance=ExtResource("2_8wxc5")]
+position = Vector2(1907, 1063)
+region_name = "Egypth"
+
+[node name="CollisionPolygon2D" parent="WorldMap/Regions/Egypth2" index="0" unique_id=101622943]
+position = Vector2(187.00003, 31.000027)
+polygon = PackedVector2Array(-328.6001, -426.59998, -299.6001, -317.59998, -243.59998, -259.59998, -250, -204, -321, -134, -361, -32, -512.6, 63.400024, -746.6, 121.400024, -836.6, 63.400024, -846.6001, -181.59998, -688.6001, -230.59998, -632.6001, -280.59998, -589, -475, -380, -504)
+
+[node name="Polygon2D" parent="WorldMap/Regions/Egypth2" index="1" unique_id=901318635]
+position = Vector2(185.99991, 31.000027)
+color = Color(1, 1, 0.27450982, 0.5372549)
+polygon = PackedVector2Array(-328.6001, -426.59998, -299.6001, -317.59998, -243.59998, -259.59998, -250, -204, -321, -134, -361, -32, -512.6, 63.400024, -746.6, 121.400024, -836.6, 63.400024, -846.6001, -181.59998, -688.6001, -230.59998, -632.6001, -280.59998, -589, -475, -380, -504)
+uv = PackedVector2Array(-384.59998, -576.6, -181.59998, -570.6, -111.599976, -556.6, -78.599976, -466.59998, -97.599976, -386.59998, -26.599976, -274.59998, 29.400024, -184.59998, 61.400024, -64.599976, 110.400024, -21.599976, 114.400024, 36.400024, -1.5999756, 160.40002, -114.599976, 565.4, -335.59998, 537.4, -337.59998, 424.40002, -319.3656, 107.35358, -311.66122, -26.60405, -512.6, 63.400024, -746.6, 121.400024, -836.6, 63.400024, -838.6, -199.59998, -662.6, -476.59998, -613.6, -605.6, -535.6, -640.6)
+
+[node name="Egypth" parent="WorldMap/Regions" unique_id=125768987 instance=ExtResource("2_8wxc5")]
+position = Vector2(1562, 836)
+region_name = "Egypth"
+
+[node name="CollisionPolygon2D" parent="WorldMap/Regions/Egypth" index="0" unique_id=101622943]
+position = Vector2(182.00003, 34.000027)
+polygon = PackedVector2Array(-365.59998, -436.59998, -243.59998, -259.59998, -250.59998, -196.59998, -263.59998, -102.599976, -311.66122, -26.60405, -512.6, 63.400024, -746.6, 121.400024, -836.6, 63.400024, -837.6, -229.59998, -726.6, -253.59998, -653.6, -291.59998, -661.6, -470.59998, -620.6, -504.59998, -459.59998, -532.6, -422.59998, -509.59998)
+
+[node name="Polygon2D" parent="WorldMap/Regions/Egypth" index="1" unique_id=901318635]
+color = Color(1, 1, 0.27450982, 0.4745098)
+polygon = PackedVector2Array(-365.59998, -436.59998, -243.59998, -259.59998, -250.59998, -196.59998, -263.59998, -102.599976, -311.66122, -26.60405, -512.6, 63.400024, -746.6, 121.400024, -836.6, 63.400024, -837.6, -229.59998, -726.6, -253.59998, -653.6, -291.59998, -661.6, -470.59998, -620.6, -504.59998, -459.59998, -532.6, -422.59998, -509.59998)
+uv = PackedVector2Array(-384.59998, -576.6, -181.59998, -570.6, -111.599976, -556.6, -78.599976, -466.59998, -97.599976, -386.59998, -26.599976, -274.59998, 29.400024, -184.59998, 61.400024, -64.599976, 110.400024, -21.599976, 114.400024, 36.400024, -1.5999756, 160.40002, -114.599976, 565.4, -335.59998, 537.4, -337.59998, 424.40002, -319.3656, 107.35358, -311.66122, -26.60405, -512.6, 63.400024, -746.6, 121.400024, -836.6, 63.400024, -838.6, -199.59998, -662.6, -476.59998, -613.6, -605.6, -535.6, -640.6)
+
+[node name="Africa" parent="WorldMap/Regions" unique_id=469901147 instance=ExtResource("2_8wxc5")]
+position = Vector2(1132, 1110)
+rotation = 0.5235988
+region_name = "Africa Proconsularis"
+
+[node name="CollisionPolygon2D" parent="WorldMap/Regions/Africa" index="0" unique_id=101622943]
+polygon = PackedVector2Array(-318.2612, -109.10408, -239.39673, -196.6474, -116.70056, 3.8685913, -2.4641113, 3.7320557, 142.76538, 139.27686, 438.06348, 20.747925, 747.08374, -108.01294, 710.5625, 74.73059, 696.67285, 186.67285, 770.6992, 292.89014, 165.84485, 531.2517, -78.16589, 802.6127, -377.06006, 614.9127, -406.7588, 463.47302, -436.9812, 445.12622, -569.72485, 495.20764, -651.16003, 452.1576)
+
+[node name="Polygon2D" parent="WorldMap/Regions/Africa" index="1" unique_id=901318635]
+position = Vector2(186.24356, 42.58332)
+color = Color(1, 0.4862745, 0.09019608, 0.63529414)
+polygon = PackedVector2Array(-308.19543, -103.81018, -239.39673, -196.6474, -116.70056, 3.8685913, -2.4641113, 3.7320557, 142.76538, 139.27686, 438.06348, 20.747925, 747.08374, -108.01294, 710.5625, 74.73059, 696.67285, 186.67285, 770.6992, 292.89014, 165.84485, 531.2517, -78.16589, 802.6127, -377.06006, 614.9127, -406.7588, 463.47302, -436.9812, 445.12622, -569.72485, 495.20764, -651.16003, 452.1576, -419.2981, 76.29434)
+
+[node name="Egypth5" parent="WorldMap/Regions" unique_id=762857072 instance=ExtResource("2_8wxc5")]
+position = Vector2(2104, 457)
+region_name = "Egypth"
+
+[node name="CollisionPolygon2D" parent="WorldMap/Regions/Egypth5" index="0" unique_id=101622943]
+position = Vector2(183.00003, 34.999996)
+polygon = PackedVector2Array(-581.6001, 92.399994, -776.6001, 118.399994, -836.6, 63.400024, -953.6001, -121.600006, -929.6001, -204.6, -820.6001, -178.6, -761.6001, -197.6, -722.6001, -173.6, -652.6001, -182.6, -612.6001, -103.600006, -615.6001, -74.600006, -644.6001, -52.600006, -704.6001, -137.6)
+
+[node name="Polygon2D" parent="WorldMap/Regions/Egypth5" index="1" unique_id=901318635]
+color = Color(1, 1, 0.27450982, 0.4745098)
+polygon = PackedVector2Array(-581.6001, 92.399994, -776.6001, 118.399994, -836.6, 63.400024, -953.6001, -121.600006, -929.6001, -204.6, -820.6001, -178.6, -761.6001, -197.6, -722.6001, -173.6, -652.6001, -182.6, -612.6001, -103.600006, -615.6001, -74.600006, -644.6001, -52.600006, -704.6001, -137.6)
+uv = PackedVector2Array(-384.59998, -576.6, -181.59998, -570.6, -111.599976, -556.6, -78.599976, -466.59998, -97.599976, -386.59998, -26.599976, -274.59998, 29.400024, -184.59998, 61.400024, -64.599976, 110.400024, -21.599976, 114.400024, 36.400024, -1.5999756, 160.40002, -114.599976, 565.4, -335.59998, 537.4, -337.59998, 424.40002, -319.3656, 107.35358, -311.66122, -26.60405, -512.6, 63.400024, -746.6, 121.400024, -836.6, 63.400024, -838.6, -199.59998, -662.6, -476.59998, -613.6, -605.6, -535.6, -640.6)
+
+[node name="Egypth7" parent="WorldMap/Regions" unique_id=1675823473 instance=ExtResource("2_8wxc5")]
+position = Vector2(1677, 215)
+region_name = "Egypth"
+
+[node name="CollisionPolygon2D" parent="WorldMap/Regions/Egypth7" index="0" unique_id=101622943]
+position = Vector2(294.00003, 178)
+polygon = PackedVector2Array(-886, -21, -857, -61, -851, -108, -832, -143, -789, -162, -741, -154, -696, -129, -624, -100, -647, -38, -691, -62)
+
+[node name="Polygon2D" parent="WorldMap/Regions/Egypth7" index="1" unique_id=901318635]
+position = Vector2(296.00003, 177)
+color = Color(1, 1, 0.27450982, 0.4745098)
+polygon = PackedVector2Array(-886, -21, -857, -61, -851, -108, -832, -143, -789, -162, -741, -154, -696, -129, -624, -100, -647, -38, -691, -62)
+uv = PackedVector2Array(-384.59998, -576.6, -181.59998, -570.6, -111.599976, -556.6, -78.599976, -466.59998, -97.599976, -386.59998, -26.599976, -274.59998, 29.400024, -184.59998, 61.400024, -64.599976, 110.400024, -21.599976, 114.400024, 36.400024, -1.5999756, 160.40002, -114.599976, 565.4, -335.59998, 537.4, -337.59998, 424.40002, -319.3656, 107.35358, -311.66122, -26.60405, -512.6, 63.400024, -746.6, 121.400024, -836.6, 63.400024, -838.6, -199.59998, -662.6, -476.59998, -613.6, -605.6, -535.6, -640.6)
+
+[node name="Egypth8" parent="WorldMap/Regions" unique_id=330300634 instance=ExtResource("2_8wxc5")]
+position = Vector2(1143, 877)
+rotation = 0.2617994
+region_name = "Egypth"
+
+[node name="CollisionPolygon2D" parent="WorldMap/Regions/Egypth8" index="0" unique_id=101622943]
+position = Vector2(186.39651, 34.947834)
+polygon = PackedVector2Array(-440.39038, -44.517334, -403.77673, 84.39905, -283.2898, 109.05493, -193.16772, 59.02484, -429.0321, 249.54468, -459.96033, 242.30267, -540.71155, 149.04315, -714.6, 115.400024, -836.6, 63.400024, -886, -21, -868, -143, -659, -261, -648, -217, -561, -205, -480.50732, -194.23587)
+
+[node name="Polygon2D" parent="WorldMap/Regions/Egypth8" index="1" unique_id=901318635]
+position = Vector2(186.00003, 34.000027)
+color = Color(1, 1, 0.27450982, 0.4745098)
+polygon = PackedVector2Array(-440.39038, -44.517334, -403.77673, 84.39905, -283.2898, 109.05493, -193.16772, 59.02484, -425.3589, 243.4029, -446.55847, 237.69531, -540.71155, 149.04315, -714.6, 115.400024, -836.6, 63.400024, -886, -21, -868, -143, -659, -261, -648, -217, -561, -205, -480.50732, -194.23587)
+uv = PackedVector2Array(-384.59998, -576.6, -181.59998, -570.6, -111.599976, -556.6, -78.599976, -466.59998, -97.599976, -386.59998, -26.599976, -274.59998, 29.400024, -184.59998, 61.400024, -64.599976, 110.400024, -21.599976, 114.400024, 36.400024, -1.5999756, 160.40002, -114.599976, 565.4, -335.59998, 537.4, -337.59998, 424.40002, -319.3656, 107.35358, -311.66122, -26.60405, -512.6, 63.400024, -746.6, 121.400024, -836.6, 63.400024, -838.6, -199.59998, -662.6, -476.59998, -613.6, -605.6, -535.6, -640.6)
+
+[node name="Egypth9" parent="WorldMap/Regions" unique_id=2146788083 instance=ExtResource("2_8wxc5")]
+position = Vector2(1003, 57.000015)
+rotation = -0.2617994
+region_name = "Egypth"
+
+[node name="CollisionPolygon2D" parent="WorldMap/Regions/Egypth9" index="0" unique_id=101622943]
+position = Vector2(186.51163, 30.30537)
+polygon = PackedVector2Array(-530.0419, 71.552, -714.6, 115.400024, -836.6, 63.400024, -886, -21, -852.8085, -107.07263, -744.99866, -142.37224, -557.0728, -109.617355, -530.6, -140.59998, -396.47034, -67.61929, -398.54584, -1.9177551, -453.37335, 113.83606)
+
+[node name="Polygon2D" parent="WorldMap/Regions/Egypth9" index="1" unique_id=901318635]
+position = Vector2(186.00003, 34.000027)
+color = Color(1, 1, 0.27450982, 0.4745098)
+polygon = PackedVector2Array(-530.0419, 71.552, -714.6, 115.400024, -836.6, 63.400024, -886, -21, -852.8085, -107.07263, -744.99866, -142.37224, -557.0728, -109.617355, -530.6, -140.59998, -396.47034, -67.61929, -398.54584, -1.9177551, -453.37335, 113.83606)
+uv = PackedVector2Array(-384.59998, -576.6, -181.59998, -570.6, -111.599976, -556.6, -78.599976, -466.59998, -97.599976, -386.59998, -26.599976, -274.59998, 29.400024, -184.59998, 61.400024, -64.599976, 110.400024, -21.599976, 114.400024, 36.400024, -1.5999756, 160.40002, -114.599976, 565.4, -335.59998, 537.4, -337.59998, 424.40002, -319.3656, 107.35358, -311.66122, -26.60405, -512.6, 63.400024, -746.6, 121.400024, -836.6, 63.400024, -838.6, -199.59998, -662.6, -476.59998, -613.6, -605.6, -535.6, -640.6)
+
+[node name="Egypth10" parent="WorldMap/Regions" unique_id=439224309 instance=ExtResource("2_8wxc5")]
+position = Vector2(1077, 439)
+region_name = "Egypth"
+
+[node name="CollisionPolygon2D" parent="WorldMap/Regions/Egypth10" index="0" unique_id=101622943]
+position = Vector2(186.00003, 32.999996)
+polygon = PackedVector2Array(-544, 56.99997, -724, 108.99997, -715, 42.99997, -723, -33.00003, -756, -121.00003, -558, -217.00003, -482, -192.00003, -508, -150.00003, -521, -111.00003)
+
+[node name="Polygon2D" parent="WorldMap/Regions/Egypth10" index="1" unique_id=901318635]
+position = Vector2(186.00003, 34.000027)
+color = Color(1, 1, 0.27450982, 0.4745098)
+polygon = PackedVector2Array(-544, 56.99997, -724, 108.99997, -715, 42.99997, -723, -33.00003, -756, -121.00003, -558, -217.00003, -482, -192.00003, -508, -150.00003, -521, -111.00003)
+uv = PackedVector2Array(-384.59998, -576.6, -181.59998, -570.6, -111.599976, -556.6, -78.599976, -466.59998, -97.599976, -386.59998, -26.599976, -274.59998, 29.400024, -184.59998, 61.400024, -64.599976, 110.400024, -21.599976, 114.400024, 36.400024, -1.5999756, 160.40002, -114.599976, 565.4, -335.59998, 537.4, -337.59998, 424.40002, -319.3656, 107.35358, -311.66122, -26.60405, -512.6, 63.400024, -746.6, 121.400024, -836.6, 63.400024, -838.6, -199.59998, -662.6, -476.59998, -613.6, -605.6, -535.6, -640.6)
+
+[node name="UI" type="CanvasLayer" parent="WorldMap" unique_id=1795450444]
+
+[node name="RegionPanel" type="Panel" parent="WorldMap/UI" unique_id=615190476]
+offset_left = 1023.0
+offset_top = 234.0
+offset_right = 1147.0
+offset_bottom = 346.0
+
+[node name="RegionName" type="Label" parent="WorldMap/UI/RegionPanel" unique_id=1695789787]
+layout_mode = 0
+offset_right = 40.0
+offset_bottom = 40.0
+text = "1"
+
+[node name="MilitaryStrength" type="Label" parent="WorldMap/UI/RegionPanel" unique_id=883398147]
+layout_mode = 0
+offset_left = 2.0
+offset_top = 42.0
+offset_right = 42.0
+offset_bottom = 82.0
+text = "3"
+
+[node name="Population" type="Label" parent="WorldMap/UI/RegionPanel" unique_id=1611754178]
+layout_mode = 0
+offset_top = 16.0
+offset_right = 40.0
+offset_bottom = 56.0
+text = "2"
+
+[node name="Loyalty" type="Label" parent="WorldMap/UI/RegionPanel" unique_id=386836930]
+layout_mode = 0
+offset_left = 2.0
+offset_top = 67.0
+offset_right = 42.0
+offset_bottom = 107.0
+text = "4"
+
+[node name="GameStatePanel" type="Panel" parent="WorldMap/UI" unique_id=2008965961]
+offset_left = 2.0
+offset_top = 567.0
+offset_right = 986.0
+offset_bottom = 646.0
+script = ExtResource("3_8wxc5")
+
+[node name="Date" type="Label" parent="WorldMap/UI/GameStatePanel" unique_id=1549715850]
+layout_mode = 0
+offset_left = 983.0
+offset_top = -78.0
+offset_right = 1148.0
+offset_bottom = -48.0
+text = "date"
+
+[node name="NextTurnButton" type="Button" parent="WorldMap/UI/GameStatePanel" unique_id=1911843407]
+layout_mode = 0
+offset_left = 983.0
+offset_top = -78.0
+offset_right = 1151.0
+offset_bottom = 80.0
+
+[node name="TurnNumber" type="Label" parent="WorldMap/UI/GameStatePanel/NextTurnButton" unique_id=611912440]
+layout_mode = 0
+offset_left = 41.0
+offset_top = 51.0
+offset_right = 136.0
+offset_bottom = 118.0
+text = "turn"
+
+[node name="OrderButton" type="Button" parent="WorldMap/UI/GameStatePanel" unique_id=1608206881]
+layout_mode = 0
+offset_left = 229.0
+offset_top = -20.0
+offset_right = 342.0
+offset_bottom = 47.0
+
+[node name="Label" type="Label" parent="WorldMap/UI/GameStatePanel/OrderButton" unique_id=292764758]
+layout_mode = 0
+offset_right = 113.0
+offset_bottom = 65.0
+text = "Orders"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Reports" type="Button" parent="WorldMap/UI/GameStatePanel" unique_id=715765272]
+layout_mode = 0
+offset_left = 97.0
+offset_top = -14.0
+offset_right = 173.0
+offset_bottom = 52.0
+
+[node name="Employees" type="Button" parent="WorldMap/UI/GameStatePanel" unique_id=1218783656]
+layout_mode = 0
+offset_left = 414.0
+offset_top = -18.0
+offset_right = 498.0
+offset_bottom = 36.0
+
+[node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=505448517]
+
+[node name="Blocker" type="ColorRect" parent="CanvasLayer" unique_id=55783955]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -3.0
+offset_right = -3.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(1, 1, 1, 0)
+script = ExtResource("5_8kplt")
+
+[node name="OrderPanel" parent="CanvasLayer" unique_id=517063915 instance=ExtResource("5_g6ans")]
+visible = false
+
+[editable path="WorldMap/Regions/Numidia"]
+[editable path="WorldMap/Regions/Egypth4"]
+[editable path="WorldMap/Regions/Egypth3"]
+[editable path="WorldMap/Regions/Egypth2"]
+[editable path="WorldMap/Regions/Egypth"]
+[editable path="WorldMap/Regions/Africa"]
+[editable path="WorldMap/Regions/Egypth5"]
+[editable path="WorldMap/Regions/Egypth7"]
+[editable path="WorldMap/Regions/Egypth8"]
+[editable path="WorldMap/Regions/Egypth9"]
+[editable path="WorldMap/Regions/Egypth10"]
+[editable path="CanvasLayer/OrderPanel"]
