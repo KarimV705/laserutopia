@@ -32,7 +32,7 @@ func _ready():
 	await get_tree().process_frame
 
 	label.pivot_offset = label.size / 2
-	label.position = polygon_center()
+	label.position = polygon.position + polygon_center() - label.size / 2
 
 	update_visual()
 

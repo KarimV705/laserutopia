@@ -27,7 +27,7 @@ func _on_order_pressed():
 	visible = false
 
 func update_display():
-	$NextTurnButton/TurnNumber.text = "TURN " + str(GameState.current_turn)
-	$Date.text = GameState.get_date_string()
-	$OrderButton/Label.text = "ORDERS: " + str(GameState.available_orders)
+	$TurnNumber.text = "TURN " + Roman.numeral(GameState.current_turn)
+	$Date.text = Roman.date(GameState.current_day, GameState.current_month, GameState.current_year)
+	$OrderButton.text = "ORDERS · " + Roman.numeral(GameState.available_orders)
 	$OrderButton.disabled = GameState.available_orders <= 0

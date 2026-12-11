@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://b38485txiyu4j"]
 
 [ext_resource type="Script" uid="uid://n1x0hhchh4ex" path="res://scripts/region.gd" id="1_it8d2"]
+[ext_resource type="Theme" path="res://ui/roman_theme.tres" id="2_theme"]
 
 [node name="region" type="Area2D" unique_id=91000409]
 script = ExtResource("1_it8d2")
@@ -20,5 +21,7 @@ offset_top = -12.0
 offset_right = 49.0
 offset_bottom = 11.0
 mouse_filter = 1
+theme = ExtResource("2_theme")
+theme_type_variation = &"MapLabel"
 horizontal_alignment = 1
 vertical_alignment = 1
