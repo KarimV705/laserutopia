@@ -48,9 +48,17 @@ func _on_target_selected(button):
 
 func update_order_display():
 	order_label.text = "[ " + selected_subject + " ] [ " + selected_action + " ] [ " + selected_target + " ]"
+	$ConfirmButton.disabled = not is_order_complete()
+
+
+func is_order_complete() -> bool:
+	return selected_subject != "" and selected_action != "" and selected_target != ""
 
 
 func _on_confirm_pressed():
+	if not is_order_complete():
+		return
+
 	if not GameState.add_order(selected_subject, selected_action, selected_target):
 		return
 

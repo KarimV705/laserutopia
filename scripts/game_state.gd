@@ -18,6 +18,9 @@ func add_order(subject: String, action: String, target: String) -> bool:
 	if available_orders <= 0:
 		return false
 
+	if subject.is_empty() or action.is_empty() or target.is_empty():
+		return false
+
 	pending_orders.append({
 		"subject": subject,
 		"action": action,

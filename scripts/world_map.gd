@@ -1,8 +1,9 @@
 extends Node2D
 
 func _ready():
-	$Regions/Africa.selected.connect(_on_region_selected)
-	$Regions/Numidia.selected.connect(_on_region_selected)
+	for region in $Regions.get_children():
+		if region.has_signal("selected"):
+			region.selected.connect(_on_region_selected)
 
 func _on_region_selected(region):
 	print("Выбран регион: ", region.region_name)

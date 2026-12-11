@@ -7,13 +7,22 @@ extends Area2D
 
 signal selected(region)
 
+const HOVER_LIGHTEN := 0.25
+const HOVER_ALPHA_BOOST := 0.15
+const SELECTED_COLOR := Color(0.9, 0.75, 0.25, 0.75)
+
 @onready var polygon = $Polygon2D
 @onready var label = $Label
 
 var is_hovered := false
 var is_selected := false
 
+# Color set for this region in the scene; hover and selection are derived from it.
+var base_color: Color
+
 func _ready():
+	base_color = polygon.color
+
 	mouse_entered.connect(_on_mouse_entered)
 	mouse_exited.connect(_on_mouse_exited)
 
@@ -39,8 +48,10 @@ func polygon_center() -> Vector2:
 
 func _input_event(_viewport, event, _shape_idx):
 	if event is InputEventMouseButton:
-		if event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-			if get_viewport().get_camera_2d().dragging:
+		# Select on release: by then the camera knows whether this click was a drag.
+		if event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
+			var camera = get_viewport().get_camera_2d()
+			if camera and camera.get("dragging"):
 				return
 
 			selected.emit(self)
@@ -55,8 +66,10 @@ func _on_mouse_exited():
 
 func update_visual():
 	if is_selected:
-		polygon.color = Color(0.9, 0.75, 0.25)
+		polygon.color = SELECTED_COLOR
 	elif is_hovered:
-		polygon.color = Color(0.7, 0.65, 0.35)
+		var hover_color = base_color.lightened(HOVER_LIGHTEN)
+		hover_color.a = minf(base_color.a + HOVER_ALPHA_BOOST, 1.0)
+		polygon.color = hover_color
 	else:
-		polygon.color = Color(0.35, 0.4, 0.45)
+		polygon.color = base_color

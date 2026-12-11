@@ -12,12 +12,11 @@ func _input(event):
 		return
 
 	if event is InputEventMouseButton:
-		if event.button_index == MOUSE_BUTTON_LEFT:
-			if event.pressed:
-				drag_start_position = event.position
-				dragging = false
-			else:
-				dragging = false
+		# `dragging` is reset only on press, so on release regions can still
+		# see that this click was a drag and skip selection.
+		if event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+			drag_start_position = event.position
+			dragging = false
 
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
 			zoom += Vector2(zoom_step, zoom_step)

@@ -25,7 +25,7 @@ texture = ExtResource("7_ao1ln")
 
 [node name="Numidia" parent="WorldMap/Regions" unique_id=91000409 instance=ExtResource("2_8wxc5")]
 position = Vector2(1428, 487)
-region_name = "Egypth"
+region_name = "Numidia"
 
 [node name="CollisionPolygon2D" parent="WorldMap/Regions/Numidia" index="0" unique_id=101622943]
 position = Vector2(187.00003, 33.999996)
