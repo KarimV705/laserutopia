@@ -1,5 +1,7 @@
 extends Node
 
+signal turn_advanced
+
 var current_turn: int = 1
 
 var current_day: int = 15
@@ -49,6 +51,8 @@ func next_turn():
 	if current_month > 12:
 		current_month = 1
 		current_year += 1
+
+	turn_advanced.emit()
 
 
 func get_date_string() -> String:

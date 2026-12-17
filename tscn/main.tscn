@@ -8,20 +8,24 @@
 [ext_resource type="PackedScene" uid="uid://1owsyi01i0hx" path="res://tscn/order_panel.tscn" id="5_g6ans"]
 [ext_resource type="Texture2D" uid="uid://d3if6ex4icpie" path="res://images/map-of-africa-before-colonization-here-the-source-v0-e8l93uleznwd1.webp" id="7_ao1ln"]
 [ext_resource type="Theme" path="res://ui/roman_theme.tres" id="8_theme"]
+[ext_resource type="Shader" path="res://shaders/map_faded.gdshader" id="10_mapfx"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_mapfx"]
+shader = ExtResource("10_mapfx")
 
 [node name="Main" type="Node2D" unique_id=892917215]
 
-[node name="Backdrop" type="CanvasLayer" parent="."]
+[node name="Backdrop" type="CanvasLayer" parent="." unique_id=802862317]
 layer = -1
 
-[node name="Background" type="ColorRect" parent="Backdrop"]
+[node name="Background" type="ColorRect" parent="Backdrop" unique_id=1997574258]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.15, 0.12, 0.1, 1)
+color = Color(0.86, 0.83, 0.77, 1)
 
 [node name="WorldMap" type="Node2D" parent="." unique_id=462550274]
 script = ExtResource("1_qtm2r")
@@ -34,6 +38,8 @@ script = ExtResource("2_a7rub")
 [node name="Regions" type="Node2D" parent="WorldMap" unique_id=50880522]
 
 [node name="MapOfAfricaBeforeColonizationHereTheSourceV0E8l93Uleznwd1" type="Sprite2D" parent="WorldMap/Regions" unique_id=1304713354]
+visible = false
+material = SubResource("ShaderMaterial_mapfx")
 position = Vector2(867, 1453)
 scale = Vector2(2.6439815, 2.4182613)
 texture = ExtResource("7_ao1ln")
@@ -205,7 +211,7 @@ offset_bottom = 196.0
 grow_horizontal = 0
 theme = ExtResource("8_theme")
 
-[node name="Frame" type="Panel" parent="WorldMap/UI/RegionPanel"]
+[node name="Frame" type="Panel" parent="WorldMap/UI/RegionPanel" unique_id=1345503541]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -219,7 +225,7 @@ grow_vertical = 2
 mouse_filter = 2
 theme_type_variation = &"GildedFrame"
 
-[node name="Caption" type="Label" parent="WorldMap/UI/RegionPanel"]
+[node name="Caption" type="Label" parent="WorldMap/UI/RegionPanel" unique_id=990236675]
 layout_mode = 0
 offset_left = 16.0
 offset_top = 14.0
@@ -240,7 +246,7 @@ horizontal_alignment = 1
 vertical_alignment = 1
 text_overrun_behavior = 3
 
-[node name="HSeparator" type="HSeparator" parent="WorldMap/UI/RegionPanel"]
+[node name="HSeparator" type="HSeparator" parent="WorldMap/UI/RegionPanel" unique_id=2052267339]
 layout_mode = 0
 offset_left = 40.0
 offset_top = 66.0
@@ -282,7 +288,7 @@ grow_vertical = 0
 theme = ExtResource("8_theme")
 script = ExtResource("3_8wxc5")
 
-[node name="TopRule" type="Panel" parent="WorldMap/UI/GameStatePanel"]
+[node name="TopRule" type="Panel" parent="WorldMap/UI/GameStatePanel" unique_id=1172414467]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0

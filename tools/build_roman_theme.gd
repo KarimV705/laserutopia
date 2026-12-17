@@ -115,8 +115,9 @@ func build_theme():
 	theme.set_type_variation("MapLabel", "Label")
 	theme.set_font("font", "MapLabel", capitals_bold)
 	theme.set_font_size("font_size", "MapLabel", 26)
-	theme.set_color("font_color", "MapLabel", IVORY_LIGHT)
-	theme.set_color("font_outline_color", "MapLabel", Color(0.1, 0.06, 0.03, 0.9))
+	# Carved inscription: dark ink with a pale halo so it reads on marble.
+	theme.set_color("font_color", "MapLabel", INK)
+	theme.set_color("font_outline_color", "MapLabel", Color(1, 1, 1, 0.85))
 	theme.set_constant("outline_size", "MapLabel", 6)
 
 	# Separator

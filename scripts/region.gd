@@ -4,6 +4,8 @@ extends Area2D
 @export var population: int = 1000000
 @export var military_strength: int = 50
 @export var loyalty: int = 50
+## Marble tone of the slab; leave transparent to pick one automatically.
+@export var stone_color := Color(0, 0, 0, 0)
 
 signal selected(region)
 
@@ -19,9 +21,11 @@ var is_selected := false
 
 # Color set for this region in the scene; hover and selection are derived from it.
 var base_color: Color
+var slab: RegionSlab
 
 func _ready():
 	base_color = polygon.color
+	_build_slab()
 
 	mouse_entered.connect(_on_mouse_entered)
 	mouse_exited.connect(_on_mouse_exited)
@@ -35,6 +39,15 @@ func _ready():
 	label.position = polygon.position + polygon_center() - label.size / 2
 
 	update_visual()
+
+# The Polygon2D stays as the source of the shape; the marble slab replaces its flat fill.
+func _build_slab():
+	slab = RegionSlab.new()
+	slab.position = polygon.position
+	add_child(slab)
+	move_child(slab, polygon.get_index() + 1)
+	slab.build(polygon.polygon, stone_color, hash(String(name)))
+	polygon.visible = false
 
 func polygon_center() -> Vector2:
 	var points = polygon.polygon
@@ -65,6 +78,9 @@ func _on_mouse_exited():
 	update_visual()
 
 func update_visual():
+	if slab:
+		slab.set_state(is_hovered, is_selected)
+
 	if is_selected:
 		polygon.color = SELECTED_COLOR
 	elif is_hovered:
