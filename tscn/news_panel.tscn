@@ -1,0 +1,88 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/news_panel.gd" id="1_news"]
+[ext_resource type="Theme" path="res://ui/roman_theme.tres" id="2_theme"]
+
+[node name="NewsPanel" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("2_theme")
+script = ExtResource("1_news")
+
+[node name="Veil" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"Veil"
+
+[node name="Card" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -260.0
+offset_top = -270.0
+offset_right = 260.0
+offset_bottom = 270.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Stack" type="Control" parent="Card"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_right = 520.0
+offset_bottom = 410.0
+mouse_filter = 2
+
+[node name="Nav" type="HBoxContainer" parent="Card"]
+layout_mode = 0
+offset_left = 110.0
+offset_top = 426.0
+offset_right = 410.0
+offset_bottom = 466.0
+theme_override_constants/separation = 24
+alignment = 1
+
+[node name="PrevButton" type="Button" parent="Card/Nav"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(56, 40)
+layout_mode = 2
+tooltip_text = "Смахнуть влево"
+text = "◀"
+
+[node name="Counter" type="Label" parent="Card/Nav"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(90, 0)
+layout_mode = 2
+theme_type_variation = &"DateLabel"
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="NextButton" type="Button" parent="Card/Nav"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(56, 40)
+layout_mode = 2
+tooltip_text = "Смахнуть вправо"
+text = "▶"
+
+[node name="AcceptButton" type="Button" parent="Card"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 150.0
+offset_top = 482.0
+offset_right = 370.0
+offset_bottom = 530.0
+theme_type_variation = &"SealButton"
+text = "Принять к сведению"

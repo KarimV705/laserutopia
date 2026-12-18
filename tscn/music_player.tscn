@@ -1,0 +1,92 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/music_player.gd" id="1_music"]
+[ext_resource type="Theme" path="res://ui/roman_theme.tres" id="2_theme"]
+[ext_resource type="Script" path="res://scripts/win_frame.gd" id="win_frame"]
+
+[node name="MusicPlayer" type="Panel"]
+offset_right = 300.0
+offset_bottom = 116.0
+theme = ExtResource("2_theme")
+theme_type_variation = &"Card"
+script = ExtResource("1_music")
+
+[node name="Frame" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("win_frame")
+title = "Кифара"
+icon = "♫"
+
+[node name="TrackLabel" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 12.0
+offset_top = 40.0
+offset_right = -12.0
+offset_bottom = 68.0
+grow_horizontal = 2
+mouse_filter = 1
+theme_type_variation = &"LcdText"
+vertical_alignment = 1
+text_overrun_behavior = 3
+
+[node name="Controls" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 12.0
+offset_top = 76.0
+offset_right = -12.0
+offset_bottom = 104.0
+grow_horizontal = 2
+theme_override_constants/separation = 6
+
+[node name="PrevButton" type="Button" parent="Controls"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(28, 28)
+layout_mode = 2
+tooltip_text = "Предыдущий трек"
+theme_type_variation = &"IconButton"
+text = "⏮"
+
+[node name="PlayButton" type="Button" parent="Controls"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(28, 28)
+layout_mode = 2
+tooltip_text = "Играть / пауза"
+theme_type_variation = &"IconButton"
+text = "▶"
+
+[node name="NextButton" type="Button" parent="Controls"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(28, 28)
+layout_mode = 2
+tooltip_text = "Следующий трек"
+theme_type_variation = &"IconButton"
+text = "⏭"
+
+[node name="Gap" type="Control" parent="Controls"]
+custom_minimum_size = Vector2(6, 0)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="VolumeSlider" type="HSlider" parent="Controls"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+tooltip_text = "Громкость"
+max_value = 1.0
+step = 0.01
+value = 0.6
+
+[node name="Player" type="AudioStreamPlayer" parent="."]
+unique_name_in_owner = true

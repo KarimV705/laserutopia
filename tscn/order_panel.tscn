@@ -1,106 +1,223 @@
 [gd_scene format=3 uid="uid://1owsyi01i0hx"]
 
 [ext_resource type="Script" uid="uid://b675mnjkbrbhj" path="res://scripts/order_panel.gd" id="1_hej4w"]
+[ext_resource type="Theme" path="res://ui/roman_theme.tres" id="2_theme"]
+[ext_resource type="Script" path="res://scripts/decree_slot.gd" id="3_slot"]
+[ext_resource type="Script" path="res://scripts/win_frame.gd" id="win_frame"]
 
-[node name="OrderPanel" type="Node2D" unique_id=517063915]
-
-[node name="OrderPanel" type="Panel" parent="." unique_id=1416698644]
-offset_right = 1152.0
-offset_bottom = 642.0
+[node name="OrderPanel" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("2_theme")
 script = ExtResource("1_hej4w")
 
-[node name="CancelButton" type="Button" parent="OrderPanel" unique_id=1485946722]
+[node name="Veil" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"Veil"
+
+[node name="Card" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -430.0
+offset_top = -320.0
+offset_right = 430.0
+offset_bottom = 320.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"Card"
+
+[node name="Frame" type="Control" parent="Card"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("win_frame")
+title = "Указ"
+icon = "✎"
+
+[node name="CloseButton" type="Button" parent="Card"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -56.0
+offset_top = 16.0
+offset_right = -16.0
+offset_bottom = 56.0
+grow_horizontal = 0
+tooltip_text = "Закрыть"
+theme_type_variation = &"IconButton"
+text = "✕"
+
+[node name="Title" type="Label" parent="Card"]
 layout_mode = 0
-offset_left = 919.0
-offset_top = 478.0
-offset_right = 1136.0
-offset_bottom = 548.0
-text = "Back to map"
-
-[node name="ConfirmButton" type="Button" parent="OrderPanel" unique_id=1606430354]
-layout_mode = 0
-offset_left = 917.0
-offset_top = 557.0
-offset_right = 1136.0
-offset_bottom = 627.0
-text = "Sign order"
-
-[node name="TargetButtons" type="HBoxContainer" parent="OrderPanel" unique_id=1885650738]
-layout_mode = 0
-offset_top = 559.0
-offset_right = 127.0
-offset_bottom = 628.0
-
-[node name="NovaLibya" type="Button" parent="OrderPanel/TargetButtons" unique_id=1364481858]
-layout_mode = 2
-text = "Nova Libya"
-
-[node name="Numidia" type="Button" parent="OrderPanel/TargetButtons" unique_id=209757361]
-layout_mode = 2
-text = "Numidia"
-
-[node name="Africa" type="Button" parent="OrderPanel/TargetButtons" unique_id=1884249575]
-layout_mode = 2
-text = "Africa"
-
-[node name="ActionButtons" type="HBoxContainer" parent="OrderPanel" unique_id=1976324096]
-layout_mode = 0
-offset_top = 465.0
-offset_right = 1142.0
-offset_bottom = 520.0
-
-[node name="Attack" type="Button" parent="OrderPanel/ActionButtons" unique_id=1709964772]
-layout_mode = 2
-text = "Attack"
-
-[node name="Defend" type="Button" parent="OrderPanel/ActionButtons" unique_id=74633306]
-layout_mode = 2
-text = "Defend"
-
-[node name="Retreat" type="Button" parent="OrderPanel/ActionButtons" unique_id=20847471]
-layout_mode = 2
-text = "Retreat"
-
-[node name="SubjectButtons" type="HBoxContainer" parent="OrderPanel" unique_id=130157339]
-layout_mode = 0
-offset_top = 386.0
-offset_right = 381.0
-offset_bottom = 421.0
-
-[node name="Legion" type="Button" parent="OrderPanel/SubjectButtons" unique_id=1808931505]
-layout_mode = 2
-text = "Legion 1"
-
-[node name="Legion2" type="Button" parent="OrderPanel/SubjectButtons" unique_id=1743899265]
-layout_mode = 2
-text = "Legion 2"
-
-[node name="Legion3" type="Button" parent="OrderPanel/SubjectButtons" unique_id=1307234377]
-layout_mode = 2
-text = "Legion 3"
-
-[node name="Legion4" type="Button" parent="OrderPanel/SubjectButtons" unique_id=1110956131]
-layout_mode = 2
-text = "Legion 4"
-
-[node name="Legion5" type="Button" parent="OrderPanel/SubjectButtons" unique_id=1336394160]
-layout_mode = 2
-text = "Legion 5"
-
-[node name="OrderLabel" type="Label" parent="OrderPanel" unique_id=1406922514]
-layout_mode = 0
-offset_left = 2.0
-offset_top = 248.0
-offset_right = 1153.0
-offset_bottom = 308.0
-text = "TEXT OF ORDER"
+offset_top = 42.0
+offset_right = 836.0
+offset_bottom = 70.0
+theme_type_variation = &"BodyText"
+text = "Соберите указ из трёх слов: кто, что и где. Перетащите их в поля или нажмите."
 horizontal_alignment = 1
 vertical_alignment = 1
+offset_left = 24.0
 
-[node name="Label" type="Label" parent="OrderPanel" unique_id=1435092108]
+[node name="Subtitle" type="Label" parent="Card"]
 layout_mode = 0
-offset_right = 1154.0
-offset_bottom = 54.0
-text = "Praeceptum"
+offset_top = 76.0
+offset_right = 860.0
+offset_bottom = 96.0
+theme_type_variation = &"HeaderLabel"
+text = "ПОВЕЛЕВАЮ"
+horizontal_alignment = 1
+visible = false
+
+[node name="Slots" type="HBoxContainer" parent="Card"]
+layout_mode = 0
+offset_left = 110.0
+offset_top = 82.0
+offset_right = 750.0
+offset_bottom = 138.0
+theme_override_constants/separation = 20
+alignment = 1
+
+[node name="Slot1" type="Panel" parent="Card/Slots"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(190, 56)
+layout_mode = 2
+script = ExtResource("3_slot")
+
+[node name="Slot2" type="Panel" parent="Card/Slots"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(190, 56)
+layout_mode = 2
+script = ExtResource("3_slot")
+number = 2
+
+[node name="Slot3" type="Panel" parent="Card/Slots"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(190, 56)
+layout_mode = 2
+script = ExtResource("3_slot")
+number = 3
+
+[node name="PhraseBar" type="Panel" parent="Card"]
+layout_mode = 0
+offset_left = 80.0
+offset_top = 150.0
+offset_right = 780.0
+offset_bottom = 192.0
+theme_type_variation = &"PhraseBar"
+
+[node name="PhraseLabel" type="Label" parent="Card/PhraseBar"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 12.0
+offset_right = -12.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"PhraseText"
 horizontal_alignment = 1
 vertical_alignment = 1
+text_overrun_behavior = 3
+
+[node name="Columns" type="HBoxContainer" parent="Card"]
+layout_mode = 0
+offset_left = 48.0
+offset_top = 210.0
+offset_right = 812.0
+offset_bottom = 530.0
+theme_override_constants/separation = 24
+alignment = 1
+
+[node name="Subject" type="VBoxContainer" parent="Card/Columns"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Caption" type="Label" parent="Card/Columns/Subject"]
+layout_mode = 2
+theme_type_variation = &"HeaderLabel"
+text = "Кто"
+horizontal_alignment = 1
+
+[node name="SubjectBlocks" type="VBoxContainer" parent="Card/Columns/Subject"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Action" type="VBoxContainer" parent="Card/Columns"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Caption" type="Label" parent="Card/Columns/Action"]
+layout_mode = 2
+theme_type_variation = &"HeaderLabel"
+text = "Что"
+horizontal_alignment = 1
+
+[node name="ActionBlocks" type="VBoxContainer" parent="Card/Columns/Action"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Target" type="VBoxContainer" parent="Card/Columns"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Caption" type="Label" parent="Card/Columns/Target"]
+layout_mode = 2
+theme_type_variation = &"HeaderLabel"
+text = "Где"
+horizontal_alignment = 1
+
+[node name="TargetScroll" type="ScrollContainer" parent="Card/Columns/Target"]
+custom_minimum_size = Vector2(440, 262)
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="TargetBlocks" type="GridContainer" parent="Card/Columns/Target/TargetScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+columns = 3
+
+[node name="HintLabel" type="Label" parent="Card"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_top = 599.0
+offset_right = 857.0
+offset_bottom = 637.0
+theme_type_variation = &"StatusText"
+horizontal_alignment = 0
+offset_left = 3.0
+
+[node name="ConfirmButton" type="Button" parent="Card"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 330.0
+offset_top = 550.0
+offset_right = 530.0
+offset_bottom = 590.0
+theme_type_variation = &"SealButton"
+text = "Издать указ"
