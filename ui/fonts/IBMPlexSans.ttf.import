@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://cw31ufevo0jwk"
-path="res://.godot/imported/Cinzel.ttf-ceac9378db93206321e1dfbf767eb49e.fontdata"
+uid="uid://1n0s6e1cin2j"
+path="res://.godot/imported/IBMPlexSans.ttf-ea20935830c5167f2e62ab3a079c724e.fontdata"
 
 [deps]
 
-source_file="res://ui/fonts/Cinzel.ttf"
-dest_files=["res://.godot/imported/Cinzel.ttf-ceac9378db93206321e1dfbf767eb49e.fontdata"]
+source_file="res://ui/fonts/IBMPlexSans.ttf"
+dest_files=["res://.godot/imported/IBMPlexSans.ttf-ea20935830c5167f2e62ab3a079c724e.fontdata"]
 
 [params]
 

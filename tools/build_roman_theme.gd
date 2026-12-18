@@ -1,201 +1,375 @@
 extends SceneTree
-## Generates the Roman UI look: a seamless marble texture and res://ui/roman_theme.tres.
+## Generates res://ui/roman_theme.tres: the look of the "imperial terminal", a
+## Windows 95/98 desktop on which Caesar watches the war and reads the reports.
 ##
-## Run from the project root in two steps (the texture must be imported before the theme can use it):
-##   godot --headless --path . -s res://tools/build_roman_theme.gd -- marble
+## Every value comes from the design code, UiStyle (scripts/ui_style.gd); the
+## rules are written up in md/Дизайн-код.md. Windows and keys are grey-lavender
+## chrome with two-ring bevels: raised for what can be pressed, sunken for
+## fields and screens, pressed keys sink. Screens are lapis. No textures, no
+## gloss. One type family (IBM Plex: Mono for the machine, Sans for prose) and
+## Forum for inscriptions: names of provinces and people.
+##
+## Run from the project root (after new fonts or classes were added, import first):
 ##   godot --headless --path . --import
 ##   godot --headless --path . -s res://tools/build_roman_theme.gd -- theme
 
-const MARBLE_PATH := "res://ui/marble.png"
 const THEME_PATH := "res://ui/roman_theme.tres"
-const MARBLE_SIZE := 512
 
-# Palette
-const IVORY := Color("ece6d8")
-const IVORY_LIGHT := Color("f5f0e6")
-const STONE := Color("d6ccb6")
-const VEIN := Color("8f887c")
-const INK := Color("2b2118")
-const BRONZE := Color("8a6a3b")
-const GOLD := Color("c9a35a")
-const IMPERIAL_RED := Color("7a1f1f")
-const IMPERIAL_RED_LIGHT := Color("962a26")
-const PARCHMENT := Color("f2e8d2")
+const FACE := UiStyle.FACE
+const FACE_LIGHT := UiStyle.FACE_LIGHT
+const PAPER := UiStyle.PAPER
+const PAPER_DIM := UiStyle.PAPER_DIM
+const INK := UiStyle.INK
+const INK_HOVER := UiStyle.INK_HOVER
+const MUTED := UiStyle.MUTED
+const SHADOW := UiStyle.SHADOW
+const LINE := UiStyle.LINE
+const MAUVE := UiStyle.MAUVE
+const AZURE := UiStyle.AZURE
+const ROSE := UiStyle.ROSE
+const ROSE_DEEP := UiStyle.ROSE_DEEP
+const GROWTH := UiStyle.GROWTH
+const WHITE := UiStyle.HIGHLIGHT
+const RAISED := UiStyle.RAISED
+const SUNKEN := UiStyle.SUNKEN
+const PRESSED := UiStyle.PRESSED
 
 
 func _initialize():
-	var args := OS.get_cmdline_user_args()
-	if "marble" in args:
-		await build_marble()
-	elif "theme" in args:
+	if "theme" in OS.get_cmdline_user_args():
 		build_theme()
 	else:
-		push_error("Pass -- marble or -- theme")
+		push_error("Pass -- theme")
 	quit()
-
-
-func build_marble():
-	var noise := FastNoiseLite.new()
-	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
-	noise.frequency = 0.004
-	noise.fractal_octaves = 6
-	noise.seed = 112
-
-	var tex := NoiseTexture2D.new()
-	tex.width = MARBLE_SIZE
-	tex.height = MARBLE_SIZE
-	tex.seamless = true
-	tex.noise = noise
-	await tex.changed
-	var turbulence := tex.get_image()
-
-	var img := Image.create(MARBLE_SIZE, MARBLE_SIZE, false, Image.FORMAT_RGB8)
-	for y in MARBLE_SIZE:
-		for x in MARBLE_SIZE:
-			var t := turbulence.get_pixel(x, y).r
-			var u := float(x) / MARBLE_SIZE
-			var v := float(y) / MARBLE_SIZE
-			# Integer frequencies keep the veins seamless across tile edges.
-			var main_vein := 1.0 - absf(sin(TAU * (1.0 * u + 1.0 * v) + t * 4.5))
-			var fine_vein := 1.0 - absf(sin(TAU * (3.0 * u + 2.0 * v) + t * 7.0))
-			var vein := pow(main_vein, 18.0) * 0.5 + pow(fine_vein, 40.0) * 0.3
-			var base := STONE.lerp(IVORY_LIGHT, clampf(0.35 + t * 0.9, 0.0, 1.0))
-			img.set_pixel(x, y, base.lerp(VEIN, vein))
-
-	img.save_png(MARBLE_PATH)
-	print("Saved ", MARBLE_PATH)
 
 
 func build_theme():
 	var theme := Theme.new()
 
-	var serif := font_variation("res://ui/fonts/CormorantGaramond.ttf", 500)
-	var serif_bold := font_variation("res://ui/fonts/CormorantGaramond.ttf", 700)
-	var capitals := font_variation("res://ui/fonts/Cinzel.ttf", 600)
-	var capitals_bold := font_variation("res://ui/fonts/Cinzel.ttf", 800)
+	var sans := font_variation("res://ui/fonts/IBMPlexSans.ttf", 400)
+	var sans_medium := font_variation("res://ui/fonts/IBMPlexSans.ttf", 500)
+	var sans_bold := font_variation("res://ui/fonts/IBMPlexSans.ttf", 600)
+	var mono := font_variation("res://ui/fonts/IBMPlexMono-Regular.ttf", 0)
+	var mono_bold := font_variation("res://ui/fonts/IBMPlexMono-SemiBold.ttf", 0)
+	var inscription := font_variation("res://ui/fonts/Forum-Regular.ttf", 0, 0.35)
+	var icons := font_variation("res://ui/fonts/NotoSansSymbols2-Regular.ttf", 0)
 
-	theme.default_font = serif
-	theme.default_font_size = 20
+	theme.default_font = sans
+	theme.default_font_size = UiStyle.TEXT_M
 
-	# Panels: marble slab by default.
-	var marble := StyleBoxTexture.new()
-	marble.texture = load(MARBLE_PATH)
-	marble.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
-	marble.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
-	marble.set_content_margin_all(12)
-	theme.set_stylebox("panel", "Panel", marble)
+	# --- panels -----------------------------------------------------------
+	var window := bevel(FACE, RAISED)
+	theme.set_stylebox("panel", "Panel", window)
+	theme.set_stylebox("panel", "PanelContainer", window)
+	# A window: raised chrome; WinFrame draws the title bar over it.
+	add_panel_variation(theme, "Card", bevel(FACE, RAISED))
+	add_panel_variation(theme, "GildedFrame", StyleBoxEmpty.new())
+	add_panel_variation(theme, "Console", bevel(FACE, RAISED))
+	# Strip of the empire's resources: the raised body of the console.
+	add_panel_variation(theme, "Strip", bevel(FACE, RAISED))
+	add_panel_variation(theme, "TopRule", StyleBoxEmpty.new())
+	# Veil behind a modal window: the lavender of the fog, half seen through.
+	add_panel_variation(theme, "Veil", flat(Color(0.33, 0.27, 0.5, 0.42)))
+	# Portrait frame of an official: a lapis screen set into the chrome.
+	add_panel_variation(theme, "Parchment", bevel(INK, SUNKEN))
+	# Fields of the decree: white wells, ready to take the dragged word.
+	add_panel_variation(theme, "DecreeSlot", bevel(PAPER, SUNKEN))
+	add_panel_variation(theme, "DecreeSlotActive", bevel(PAPER.lerp(AZURE, 0.18), SUNKEN))
+	# Screens: the decree as it will be sent, reports, the player display.
+	add_panel_variation(theme, "PhraseBar", bevel(INK, SUNKEN))
+	add_panel_variation(theme, "Terminal", bevel(INK, SUNKEN))
+	# Status chip of the terminal (turn and date).
+	var chip := bevel(INK, SUNKEN)
+	chip.content_margin_left = UiStyle.SPACE_L
+	chip.content_margin_right = UiStyle.SPACE_L
+	chip.content_margin_top = UiStyle.BEVEL
+	chip.content_margin_bottom = UiStyle.BEVEL
+	add_panel_variation(theme, "Lcd", chip)
+	add_panel_variation(theme, "Well", StyleBoxEmpty.new())
+	add_panel_variation(theme, "Tray", StyleBoxEmpty.new())
+	for kind in UiStyle.BLOCK_COLORS:
+		add_panel_variation(theme, "Block_" + kind, bevel(UiStyle.BLOCK_COLORS[kind], RAISED))
 
-	# Gilded frame drawn over a marble panel (no fill).
-	add_panel_variation(theme, "GildedFrame", frame_box(GOLD, 3, 2))
-	# Thin bronze rule along the top edge of the bottom bar.
-	var top_rule := StyleBoxFlat.new()
-	top_rule.draw_center = false
-	top_rule.border_width_top = 3
-	top_rule.border_color = GOLD
-	add_panel_variation(theme, "TopRule", top_rule)
-	# Dark veil behind modal windows.
-	var veil := StyleBoxFlat.new()
-	veil.bg_color = Color(0.08, 0.05, 0.03, 0.72)
-	add_panel_variation(theme, "Veil", veil)
-	# Parchment strip for the order text.
-	var parchment := flat_box(PARCHMENT, BRONZE, 1, 2)
-	parchment.shadow_color = Color(0, 0, 0, 0.18)
-	parchment.shadow_size = 4
-	add_panel_variation(theme, "Parchment", parchment)
-
-	# Labels
+	# --- labels -----------------------------------------------------------
 	theme.set_color("font_color", "Label", INK)
-	add_label_variation(theme, "TitleLabel", capitals_bold, 34, IMPERIAL_RED)
-	add_label_variation(theme, "PanelTitle", capitals_bold, 20, IMPERIAL_RED)
-	add_label_variation(theme, "HeaderLabel", capitals, 15, BRONZE)
-	add_label_variation(theme, "OrderText", serif_bold, 28, INK)
-	add_label_variation(theme, "StatLabel", serif_bold, 21, INK)
-	add_label_variation(theme, "DateLabel", serif_bold, 22, INK)
-	add_label_variation(theme, "TurnLabel", capitals_bold, 18, IMPERIAL_RED)
+	theme.set_constant("line_spacing", "Label", 2)
+	# Inscriptions: names of provinces and people, the only place for Forum.
+	add_label_variation(theme, "TitleLabel", inscription, 30, INK)
+	add_label_variation(theme, "PanelTitle", inscription, UiStyle.TEXT_XL, INK)
+	# Prose: what officials say, explanations.
+	add_label_variation(theme, "BodyText", sans, 17, INK)
+	add_label_variation(theme, "OrderText", sans_bold, 22, INK)
+	# Captions next to values, column heads.
+	add_label_variation(theme, "SmallText", sans, UiStyle.TEXT_S, MUTED)
+	add_label_variation(theme, "HeaderLabel", sans_medium, UiStyle.TEXT_S, MUTED)
+	add_label_variation(theme, "RowNote", sans, UiStyle.TEXT_S, MUTED)
+	# The machine: values, dates, read-outs.
+	add_label_variation(theme, "StatLabel", mono_bold, UiStyle.TEXT_M, INK)
+	add_label_variation(theme, "ResourceValue", mono_bold, UiStyle.TEXT_M, INK)
+	add_label_variation(theme, "DateLabel", mono, 13, INK)
+	add_label_variation(theme, "TurnLabel", mono_bold, 13, INK)
+	theme.set_constant("line_spacing", "DateLabel", 0)
+	theme.set_constant("line_spacing", "TurnLabel", 0)
+	add_label_variation(theme, "IconLabel", icons, 18, INK)
+	add_label_variation(theme, "DeltaUp", icons, 11, GROWTH)
+	add_label_variation(theme, "DeltaDown", icons, 11, ROSE_DEEP)
+	add_label_variation(theme, "DeltaFlat", mono, UiStyle.TEXT_XS, SHADOW)
+	add_label_variation(theme, "EnergyToken", icons, 15, INK)
+	add_label_variation(theme, "WinTitle", mono_bold, 13, UiStyle.TITLE_TEXT)
+	add_label_variation(theme, "PhraseText", mono_bold, 17, WHITE)
+	add_label_variation(theme, "BlockText", mono_bold, UiStyle.TEXT_S, WHITE)
+	add_label_variation(theme, "SlotNumber", mono_bold, 20, LINE)
+	add_label_variation(theme, "TerminalTitle", mono_bold, 17, WHITE)
+	add_label_variation(theme, "TerminalText", mono, 15, Color("e6e3f2"))
+	add_label_variation(theme, "TerminalSmall", mono, 13, MAUVE)
+	add_label_variation(theme, "TerminalAlert", mono_bold, UiStyle.TEXT_S, ROSE)
+	add_label_variation(theme, "LcdText", mono_bold, UiStyle.TEXT_S, MAUVE)
+	# Plex carries generous line gaps; wrapped text sits closer, at about 1.45.
+	for name in ["BodyText", "TerminalText", "SmallText", "RowNote"]:
+		theme.set_constant("line_spacing", name, -8)
+	var lcd := bevel(INK, SUNKEN)
+	lcd.content_margin_left = 10
+	lcd.content_margin_right = 10
+	lcd.content_margin_top = 3
+	lcd.content_margin_bottom = 3
+	theme.set_stylebox("normal", "LcdText", lcd)
+	# Status line at the foot of a window: a sunken field, as in Windows 95.
+	add_label_variation(theme, "StatusText", mono, 13, MUTED)
+	var status := bevel(FACE, SUNKEN)
+	status.content_margin_left = UiStyle.SPACE_M
+	status.content_margin_top = 5
+	status.content_margin_bottom = 5
+	theme.set_stylebox("normal", "StatusText", status)
+	# Map labels in the 2D preview of the scene (the game draws its own in 3D).
 	theme.set_type_variation("MapLabel", "Label")
-	theme.set_font("font", "MapLabel", capitals_bold)
-	theme.set_font_size("font_size", "MapLabel", 26)
-	# Carved inscription: dark ink with a pale halo so it reads on marble.
+	theme.set_font("font", "MapLabel", mono_bold)
+	theme.set_font_size("font_size", "MapLabel", 20)
 	theme.set_color("font_color", "MapLabel", INK)
-	theme.set_color("font_outline_color", "MapLabel", Color(1, 1, 1, 0.85))
-	theme.set_constant("outline_size", "MapLabel", 6)
 
-	# Separator
-	var rule := StyleBoxLine.new()
-	rule.color = GOLD
-	rule.thickness = 2
-	theme.set_stylebox("separator", "HSeparator", rule)
-	theme.set_constant("separation", "HSeparator", 6)
+	# --- separators, scroll bars, sliders, meters ------------------------
+	theme.set_stylebox("separator", "HSeparator", UiStyle.etched())
+	theme.set_constant("separation", "HSeparator", 8)
+	theme.set_stylebox("separator", "VSeparator", UiStyle.etched(true))
+	theme.set_constant("separation", "VSeparator", 2)
+	theme.set_type_variation("TerminalRule", "HSeparator")
+	var dashes := StyleBoxLine.new()
+	dashes.color = Color(MAUVE, 0.5)
+	dashes.thickness = 1
+	theme.set_stylebox("separator", "TerminalRule", dashes)
 
-	# Buttons: stone tiles with a bronze edge; the selected choice turns imperial red.
-	theme.set_font("font", "Button", capitals)
-	theme.set_font_size("font_size", "Button", 16)
-	theme.set_stylebox("normal", "Button", flat_box(Color("e3dac6"), BRONZE, 2, 3))
-	theme.set_stylebox("hover", "Button", flat_box(IVORY_LIGHT, GOLD, 2, 3))
-	theme.set_stylebox("pressed", "Button", flat_box(IMPERIAL_RED, GOLD, 2, 3))
-	theme.set_stylebox("hover_pressed", "Button", flat_box(IMPERIAL_RED_LIGHT, GOLD, 2, 3))
-	theme.set_stylebox("disabled", "Button", flat_box(Color(0.83, 0.8, 0.74, 0.6), Color(0.54, 0.42, 0.23, 0.4), 2, 3))
-	theme.set_stylebox("focus", "Button", StyleBoxEmpty.new())
-	theme.set_color("font_color", "Button", INK)
-	theme.set_color("font_hover_color", "Button", INK)
-	theme.set_color("font_focus_color", "Button", INK)
-	theme.set_color("font_pressed_color", "Button", IVORY_LIGHT)
-	theme.set_color("font_hover_pressed_color", "Button", IVORY_LIGHT)
-	theme.set_color("font_disabled_color", "Button", Color(0.17, 0.13, 0.09, 0.45))
+	# Scroll bar: a pale track with a raised thumb.
+	var track := flat(FACE_LIGHT)
+	track.set_content_margin_all(0)
+	track.content_margin_left = 7
+	track.content_margin_right = 7
+	theme.set_stylebox("scroll", "VScrollBar", track)
+	theme.set_stylebox("scroll_focus", "VScrollBar", track)
+	for state in ["grabber", "grabber_highlight", "grabber_pressed"]:
+		var thumb := bevel(FACE, RAISED)
+		thumb.set_content_margin_all(6)
+		theme.set_stylebox(state, "VScrollBar", thumb)
 
-	# Wax-seal button for decisive actions (sign order, end turn).
+	# Slider: a sunken groove and a raised upright thumb.
+	var groove := bevel(PAPER, SUNKEN)
+	groove.set_content_margin_all(2)
+	theme.set_stylebox("slider", "HSlider", groove)
+	theme.set_stylebox("grabber_area", "HSlider", StyleBoxEmpty.new())
+	theme.set_stylebox("grabber_area_highlight", "HSlider", StyleBoxEmpty.new())
+	theme.set_icon("grabber", "HSlider", thumb_icon(FACE))
+	theme.set_icon("grabber_highlight", "HSlider", thumb_icon(FACE_LIGHT))
+
+	theme.set_stylebox("background", "ProgressBar", bevel(PAPER, SUNKEN))
+	theme.set_stylebox("fill", "ProgressBar", UiStyle.chunked_fill(INK))
+	theme.set_type_variation("Meter", "ProgressBar")
+	var meter_track := bevel(PAPER, SUNKEN)
+	meter_track.set_content_margin_all(0)
+	theme.set_stylebox("background", "Meter", meter_track)
+	theme.set_stylebox("fill", "Meter", UiStyle.chunked_fill(INK))
+
+	# --- buttons ----------------------------------------------------------
+	# Default: a raised grey key that sinks when pressed.
+	theme.set_font("font", "Button", mono_bold)
+	theme.set_font_size("font_size", "Button", UiStyle.TEXT_S)
+	theme.set_stylebox("normal", "Button", key(FACE, RAISED))
+	theme.set_stylebox("hover", "Button", key(FACE_LIGHT, RAISED))
+	theme.set_stylebox("pressed", "Button", key(FACE, PRESSED))
+	theme.set_stylebox("hover_pressed", "Button", key(FACE_LIGHT, PRESSED))
+	theme.set_stylebox("disabled", "Button", key(FACE, RAISED))
+	theme.set_stylebox("focus", "Button", focus_ring())
+	for state in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color", "font_hover_pressed_color"]:
+		theme.set_color(state, "Button", INK)
+	theme.set_color("font_disabled_color", "Button", SHADOW)
+	theme.set_constant("h_separation", "Button", 8)
+
+	# Primary action of a screen (issue the decree, end the turn): a lapis key
+	# with the dark outline Windows gives the default button.
 	theme.set_type_variation("SealButton", "Button")
-	theme.set_font("font", "SealButton", capitals_bold)
-	theme.set_font_size("font_size", "SealButton", 18)
-	theme.set_stylebox("normal", "SealButton", flat_box(IMPERIAL_RED, GOLD, 3, 4))
-	theme.set_stylebox("hover", "SealButton", flat_box(IMPERIAL_RED_LIGHT, GOLD, 3, 4))
-	theme.set_stylebox("pressed", "SealButton", flat_box(Color("5c1616"), GOLD, 3, 4))
-	theme.set_stylebox("disabled", "SealButton", flat_box(Color(0.48, 0.12, 0.12, 0.35), Color(0.79, 0.64, 0.35, 0.4), 3, 4))
-	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-		theme.set_color(state, "SealButton", IVORY_LIGHT)
-	theme.set_color("font_disabled_color", "SealButton", Color(0.96, 0.94, 0.9, 0.5))
+	theme.set_stylebox("normal", "SealButton", key(INK, RAISED, true))
+	theme.set_stylebox("hover", "SealButton", key(INK_HOVER, RAISED, true))
+	theme.set_stylebox("pressed", "SealButton", key(INK, PRESSED, true))
+	theme.set_stylebox("hover_pressed", "SealButton", key(INK_HOVER, PRESSED, true))
+	theme.set_stylebox("disabled", "SealButton", key(FACE, RAISED, true))
+	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
+		theme.set_color(state, "SealButton", WHITE)
+	theme.set_color("font_disabled_color", "SealButton", SHADOW)
 
-	# Tooltip
-	theme.set_stylebox("panel", "TooltipPanel", flat_box(PARCHMENT, BRONZE, 1, 2))
+	# The two big keys that bookend the console: Аудит on the left, Завершить ход
+	# on the right.
+	theme.set_type_variation("AuditButton", "Button")
+	theme.set_font_size("font_size", "AuditButton", UiStyle.TEXT_L)
+	theme.set_stylebox("normal", "AuditButton", key(FACE, RAISED, true))
+	theme.set_stylebox("hover", "AuditButton", key(FACE_LIGHT, RAISED, true))
+	theme.set_stylebox("pressed", "AuditButton", key(FACE, PRESSED, true))
+	theme.set_stylebox("hover_pressed", "AuditButton", key(FACE_LIGHT, PRESSED, true))
+	theme.set_stylebox("disabled", "AuditButton", key(FACE, RAISED, true))
+	theme.set_type_variation("EndTurnButton", "SealButton")
+	theme.set_font_size("font_size", "EndTurnButton", 18)
+
+	# Tabs on top of the resource strip (Указ, Донесения): open at the bottom,
+	# so each tab joins the strip under it, as in a Windows 95 property sheet.
+	theme.set_type_variation("TabButton", "Button")
+	theme.set_font_size("font_size", "TabButton", UiStyle.TEXT_M)
+	theme.set_stylebox("normal", "TabButton", tab(FACE, RAISED))
+	theme.set_stylebox("hover", "TabButton", tab(FACE_LIGHT, RAISED))
+	theme.set_stylebox("pressed", "TabButton", tab(FACE, PRESSED))
+	theme.set_stylebox("hover_pressed", "TabButton", tab(FACE_LIGHT, PRESSED))
+	theme.set_stylebox("disabled", "TabButton", tab(FACE, RAISED))
+
+	# Icon key: player controls.
+	theme.set_type_variation("IconButton", "Button")
+	theme.set_font("font", "IconButton", icons)
+	theme.set_font_size("font_size", "IconButton", 15)
+	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		var icon_key := theme.get_stylebox(state, "Button").duplicate() as StyleBox
+		icon_key.set_content_margin_all(0)
+		theme.set_stylebox(state, "IconButton", icon_key)
+
+	# Close key in a title bar: a small grey key with a lapis cross.
+	theme.set_type_variation("WinClose", "Button")
+	theme.set_font("font", "WinClose", mono_bold)
+	theme.set_font_size("font_size", "WinClose", 14)
+	for pair in [["normal", RAISED], ["hover", RAISED], ["pressed", PRESSED], ["hover_pressed", PRESSED]]:
+		var close := bevel(FACE if pair[0] != "hover" else FACE_LIGHT, pair[1])
+		close.set_content_margin_all(0)
+		theme.set_stylebox(pair[0], "WinClose", close)
+	theme.set_stylebox("focus", "WinClose", StyleBoxEmpty.new())
+	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
+		theme.set_color(state, "WinClose", INK)
+
+	# --- tooltip ----------------------------------------------------------
+	var tip := flat(UiStyle.TOOLTIP)
+	tip.border_color = INK
+	tip.set_border_width_all(1)
+	tip.content_margin_left = 8
+	tip.content_margin_right = 8
+	tip.content_margin_top = 4
+	tip.content_margin_bottom = 4
+	theme.set_stylebox("panel", "TooltipPanel", tip)
 	theme.set_color("font_color", "TooltipLabel", INK)
+	theme.set_font("font", "TooltipLabel", sans)
+	theme.set_font_size("font_size", "TooltipLabel", UiStyle.TEXT_S)
 
 	var err := ResourceSaver.save(theme, THEME_PATH)
 	print("Saved ", THEME_PATH, " err=", err)
 
 
-func font_variation(path: String, weight: int) -> FontVariation:
+func flat(bg: Color) -> StyleBoxFlat:
+	var b := StyleBoxFlat.new()
+	b.bg_color = bg
+	b.anti_aliasing = false
+	b.set_content_margin_all(UiStyle.SPACE_S)
+	return b
+
+
+func bevel(face: Color, style: int, outlined := false) -> StyleBoxTexture:
+	return UiStyle.bevel(face, style, outlined)
+
+
+## A key: a bevel with roomy sides. A pressed key's label moves one pixel down
+## and right, as on a real Windows 95 key.
+func key(face: Color, style: int, outlined := false) -> StyleBoxTexture:
+	var b := UiStyle.bevel(face, style, outlined)
+	b.content_margin_left = 14
+	b.content_margin_right = 14
+	b.content_margin_top = 6
+	b.content_margin_bottom = 6
+	if style == PRESSED:
+		b.content_margin_left += 1
+		b.content_margin_right -= 1
+		b.content_margin_top += 1
+		b.content_margin_bottom -= 1
+	return b
+
+
+func tab(face: Color, style: int) -> StyleBoxTexture:
+	var b := UiStyle.bevel(face, style, false, true)
+	b.content_margin_top = 6
+	b.content_margin_bottom = 4
+	if style == PRESSED:
+		b.content_margin_top += 1
+		b.content_margin_bottom -= 1
+	return b
+
+
+## Keyboard focus: a dotted rectangle inside the key, as Windows draws it.
+func focus_ring() -> StyleBoxTexture:
+	var side := 8
+	var img := Image.create(side, side, false, Image.FORMAT_RGBA8)
+	img.fill(Color.TRANSPARENT)
+	for i in side:
+		var on := i % 2 == 0
+		if on:
+			img.set_pixel(i, 0, INK)
+			img.set_pixel(i, side - 1, INK)
+			img.set_pixel(0, i, INK)
+			img.set_pixel(side - 1, i, INK)
+	var b := StyleBoxTexture.new()
+	b.texture = ImageTexture.create_from_image(img)
+	b.set_texture_margin_all(2)
+	b.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	b.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	b.draw_center = false
+	b.set_expand_margin_all(-5)
+	return b
+
+
+## Slider thumb: an upright raised key.
+func thumb_icon(face: Color) -> ImageTexture:
+	var w := 11
+	var h := 20
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	img.fill(face)
+	for x in w:
+		img.set_pixel(x, 0, UiStyle.FACE_LIGHT)
+		img.set_pixel(x, 1, UiStyle.HIGHLIGHT)
+		img.set_pixel(x, h - 2, SHADOW)
+		img.set_pixel(x, h - 1, INK)
+	for y in h:
+		img.set_pixel(0, y, UiStyle.FACE_LIGHT)
+		img.set_pixel(1, y, UiStyle.HIGHLIGHT)
+		img.set_pixel(w - 2, y, SHADOW)
+		img.set_pixel(w - 1, y, INK)
+	img.set_pixel(1, h - 1, INK)
+	img.set_pixel(w - 1, 1, INK)
+	return ImageTexture.create_from_image(img)
+
+
+## weight: value of the variable "wght" axis, or 0 for static fonts.
+## Symbols fonts are attached as fallbacks so icons render without relying on system fonts.
+func font_variation(path: String, weight: int, embolden := 0.0) -> FontVariation:
 	var font := FontVariation.new()
 	font.base_font = load(path)
-	var wght := TextServerManager.get_primary_interface().name_to_tag("wght")
-	font.variation_opentype = {wght: weight}
+	if weight > 0:
+		var wght := TextServerManager.get_primary_interface().name_to_tag("wght")
+		font.variation_opentype = {wght: weight}
+	font.variation_embolden = embolden
+	font.fallbacks = [load("res://ui/fonts/NotoSansSymbols2-Regular.ttf"), load("res://ui/fonts/NotoSansSymbols.ttf")]
 	return font
 
 
-func flat_box(bg: Color, border: Color, border_width: int, radius: int) -> StyleBoxFlat:
-	var box := StyleBoxFlat.new()
-	box.bg_color = bg
-	box.border_color = border
-	box.set_border_width_all(border_width)
-	box.set_corner_radius_all(radius)
-	box.content_margin_left = 14
-	box.content_margin_right = 14
-	box.content_margin_top = 6
-	box.content_margin_bottom = 6
-	return box
-
-
-func frame_box(border: Color, border_width: int, radius: int) -> StyleBoxFlat:
-	var box := StyleBoxFlat.new()
-	box.draw_center = false
-	box.border_color = border
-	box.set_border_width_all(border_width)
-	box.set_corner_radius_all(radius)
-	return box
-
-
-func add_panel_variation(theme: Theme, name: String, box: StyleBox):
+func add_panel_variation(theme: Theme, name: String, style: StyleBox):
 	theme.set_type_variation(name, "Panel")
-	theme.set_stylebox("panel", name, box)
+	theme.set_stylebox("panel", name, style)
 
 
 func add_label_variation(theme: Theme, name: String, font: Font, size: int, color: Color):

@@ -1,105 +1,126 @@
-extends Panel
+extends ModalPanel
+## Decree constructor: drag coloured blocks (who / what / where) into three
+## fields in any order, then issue the decree for one energy. Targets are the
+## Roman provinces of Africa and the African lands bordering them.
 
-const ACTION_VERBS := {
-	"Attack": "shall attack",
-	"Defend": "shall defend",
-	"Retreat": "shall retreat from",
+const BLOCKS := {
+	"subject": ["Легион I", "Легион II", "Легион III", "Легион IV", "Легион V"],
+	"action": ["Атаковать", "Оборонять", "Отступить"],
 }
+const KINDS := ["subject", "action", "target"]
 
-var selected_subject := ""
-var selected_action := ""
-var selected_target := ""
-
-@onready var order_label = %OrderLabel
-@onready var confirm_button = %ConfirmButton
-@onready var game_state_panel = get_tree().current_scene.get_node("WorldMap/UI/GameStatePanel")
-@onready var blocker = get_tree().current_scene.get_node("CanvasLayer/Blocker")
+@onready var slots: Array[DecreeSlot] = [%Slot1, %Slot2, %Slot3]
+@onready var phrase_label: Label = %PhraseLabel
+@onready var confirm_button: Button = %ConfirmButton
+@onready var hint_label: Label = %HintLabel
 
 
 func _ready():
-	_setup_choice_row(%SubjectButtons, _on_subject_selected)
-	_setup_choice_row(%ActionButtons, _on_action_selected)
-	_setup_choice_row(%TargetButtons, _on_target_selected)
+	super()
+	for kind in BLOCKS:
+		for text in BLOCKS[kind]:
+			_add_block(kind, text)
+	_build_targets()
+
+	for slot in slots:
+		slot.changed.connect(_on_slot_changed)
 
 	confirm_button.pressed.connect(_on_confirm_pressed)
-	%CancelButton.pressed.connect(_on_cancel_pressed)
-
+	GameState.energy_changed.connect(update_order_display)
+	opened.connect(_build_targets)
+	opened.connect(update_order_display)
 	update_order_display()
 
 
-# One choice per row: the buttons of a row share a ButtonGroup, so the
-# chosen one stays highlighted. Pressing it again clears the choice.
-func _setup_choice_row(row: Container, on_selected: Callable):
-	var group := ButtonGroup.new()
-	group.allow_unpress = true
-
-	for button in row.get_children():
-		button.toggle_mode = true
-		button.button_group = group
-		button.toggled.connect(func(pressed): on_selected.call(button.text if pressed else ""))
+func _add_block(kind: String, text: String):
+	var column: Container = get_node("%" + kind.capitalize() + "Blocks")
+	var block := DecreeBlock.create(kind, text)
+	block.picked.connect(_on_block_picked)
+	column.add_child(block)
 
 
-func _clear_choices():
-	for row in [%SubjectButtons, %ActionButtons, %TargetButtons]:
-		for button in row.get_children():
-			button.set_pressed_no_signal(false)
+func _build_targets():
+	var column: Container = %TargetBlocks
+	if column.get_child_count() > 0 or GameState.regions.is_empty():
+		return
+	var roman: Array[String] = []
+	var frontier: Array[String] = []
+	var by_node := {}
+	for region in GameState.regions:
+		by_node[String(region.name)] = region
+	for region in GameState.regions:
+		if region.is_roman() and region.playable:
+			roman.append(region.region_name)
+			for neighbour in region.neighbours:
+				var other = by_node.get(neighbour)
+				if other and other.playable and not other.is_roman() and not frontier.has(other.region_name):
+					frontier.append(other.region_name)
+	frontier.sort()
+	for text in roman + frontier:
+		_add_block("target", text)
 
-	selected_subject = ""
-	selected_action = ""
-	selected_target = ""
+
+func _on_block_picked(data: Dictionary):
+	for slot in slots:
+		if slot.is_empty():
+			slot.set_block(data)
+			return
+	# All fields are taken: replace the last one.
+	slots[-1].set_block(data)
 
 
-func _on_cancel_pressed():
-	get_parent().visible = false
-	blocker.visible = false
-	game_state_panel.visible = true
-
-
-func _on_subject_selected(value: String):
-	selected_subject = value
+func _on_slot_changed():
 	update_order_display()
 
 
-func _on_action_selected(value: String):
-	selected_action = value
-	update_order_display()
-
-
-func _on_target_selected(value: String):
-	selected_target = value
-	update_order_display()
-
-
-func update_order_display():
-	order_label.text = compose_order_text()
-	confirm_button.disabled = not is_order_complete()
-
-
-func compose_order_text() -> String:
-	if selected_subject == "" and selected_action == "" and selected_target == "":
-		return "Choose who, what and where."
-
-	var subject = selected_subject if selected_subject != "" else "…"
-	var verb = ACTION_VERBS.get(selected_action, "shall …")
-	var target = selected_target if selected_target != "" else "…"
-	return "%s %s %s." % [subject, verb, target]
+func placed() -> Dictionary:
+	var by_kind := {}
+	for slot in slots:
+		if not slot.is_empty():
+			by_kind[slot.block_data["kind"]] = slot.block_data["text"]
+	return by_kind
 
 
 func is_order_complete() -> bool:
-	return selected_subject != "" and selected_action != "" and selected_target != ""
+	var by_kind := placed()
+	for kind in KINDS:
+		if not by_kind.has(kind):
+			return false
+	return true
+
+
+func compose_order_text() -> String:
+	var words: Array[String] = []
+	for slot in slots:
+		words.append(slot.block_data["text"] if not slot.is_empty() else "…")
+	if words.all(func(w): return w == "…"):
+		return "Перетащите блоки в поля указа"
+	return " — ".join(words)
+
+
+func update_order_display():
+	phrase_label.text = compose_order_text()
+	var complete := is_order_complete()
+	var has_energy := GameState.energy > 0
+	confirm_button.disabled = not (complete and has_energy)
+
+	if not has_energy:
+		hint_label.text = "Энергия на этот ход исчерпана"
+	elif not complete and placed().size() == 3:
+		hint_label.text = "Нужен один блок каждого цвета: кто, что и где"
+	else:
+		hint_label.text = "Издание указа стоит 1 энергию ■"
 
 
 func _on_confirm_pressed():
 	if not is_order_complete():
 		return
 
-	if not GameState.add_order(selected_subject, selected_action, selected_target):
+	var by_kind := placed()
+	if not GameState.add_order(by_kind["subject"], by_kind["action"], by_kind["target"]):
 		return
 
-	_clear_choices()
+	for slot in slots:
+		slot.clear(false)
 	update_order_display()
-	game_state_panel.update_display()
-
-	get_parent().visible = false
-	blocker.visible = false
-	game_state_panel.visible = true
+	close()
