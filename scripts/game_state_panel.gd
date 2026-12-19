@@ -17,7 +17,9 @@ var _delta_labels := {}
 func _ready():
 	%AuditButton.pressed.connect(audit_panel.open)
 	%OrderButton.pressed.connect(order_panel.open)
-	%ReportsButton.pressed.connect(news_panel.open)
+	%ReportsButton.pressed.connect(func():
+		Sfx.play("printer")
+		news_panel.open())
 	%NextTurnButton.pressed.connect(_on_next_turn_pressed)
 
 	_build_resources()
@@ -98,7 +100,7 @@ func _label(text: String, variation: String) -> Label:
 
 func _on_next_turn_pressed():
 	GameState.next_turn()
-	Sfx.play("printer")
+	Sfx.play("turn")
 	update_display()
 
 

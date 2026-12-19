@@ -103,6 +103,33 @@ def main():
     loop = air[:n].copy()
     loop[:tail] = air[:tail] * np.sqrt(ramp) + air[n:n + tail] * np.sqrt(1 - ramp)
     save("hum", tone + loop * 5, .3)
+    save("turn", morning(), .6)
+
+
+def morning():
+    """A new week begins: a warm chord swells, bells climb over it and ring out.
+    In the spirit of the start-up chimes of the nineties, the tune is our own."""
+    length = 5.5
+    t = time(length)
+    swell = np.minimum(t / .9, 1) ** 1.5 * np.exp(-np.maximum(t - 1.6, 0) / 1.3)
+    pad = np.zeros_like(t)
+    for note in [38, 50, 57, 61, 66]:  # D major seventh, wide
+        f = 440 * 2 ** ((note - 69) / 12)
+        for detune in [.997, 1, 1.003]:
+            for k in range(1, 5):
+                pad += np.sin(2 * np.pi * f * detune * k * t + k) / k ** 2.2
+    parts = [(0, pad * swell * .05)]
+    for start, note, loud in [(.35, 78, .5), (.6, 73, .45), (.85, 81, .6), (1.25, 88, .7), (1.3, 76, .4), (2.0, 85, .35)]:
+        f = 440 * 2 ** ((note - 69) / 12)
+        tb = time(2.6)
+        ring = np.sin(2 * np.pi * f * tb + 1.4 * np.exp(-tb / .25) * np.sin(2 * np.pi * f * 3.5 * tb))
+        parts.append((start, ring * np.exp(-tb / .7) * np.minimum(tb / .004, 1) * loud * .4))
+    dry = mix(length, *parts)
+    wet = dry.copy()
+    for delay, gain in [(.11, .3), (.19, .26), (.31, .22), (.47, .18), (.71, .13), (1.03, .09)]:
+        shift = int(delay * RATE)
+        wet[shift:] += low(dry, 3200)[:-shift] * gain
+    return wet * np.minimum((length - t) / 1.2, 1)
 
 
 main()
