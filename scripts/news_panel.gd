@@ -1,7 +1,17 @@
 extends ModalPanel
-## Reports as a cascade of windows. Drag the front one aside (or use the arrows)
-## and it goes to the back: the reports loop. As in Windows 95, only a frame
-## follows the pointer while a window is dragged.
+## Reports as a pile of fan-fold paper (ReportSheet). A sheet folds over the top
+## edge when it is leafed through with the arrows, the keys or a swipe; the
+## reports loop. With `paper` off they are a cascade of terminal windows, as
+## before: only a frame follows the pointer while a window is dragged.
+
+@export var paper := true
+
+## Height of the top sheet, frame by frame, while it is folded over; below zero
+## its blank side sticks out above the pile.
+const FOLD := [0.88, 0.66, 0.4, 0.14, -0.1, -0.24, -0.3]
+const FOLD_TIME := 0.032
+const PILE := Vector2(8, -10)
+const LEAF_DISTANCE := 40.0
 
 const VISIBLE_CARDS := 3
 const SWIPE_DISTANCE := 110.0
@@ -14,9 +24,10 @@ const FRONT_TALL := Vector2(40, 50)
 @onready var counter: Label = %Counter
 
 var _card_size := Vector2(440, 360)
+var _cascade := CASCADE
 var _front := FRONT
 var _order: Array[int] = []
-var _cards: Array[Panel] = []
+var _cards: Array[Control] = []
 var _dragging := false
 var _drag_start := Vector2.ZERO
 var _flying := false
@@ -35,8 +46,13 @@ func _ready():
 func arrange(tall: bool, room: Vector2):
 	var width := minf(room.x, 520.0)
 	set_card_size(Vector2(width, 540))
-	_front = FRONT_TALL if tall else FRONT
-	_card_size = Vector2(minf(440, width - _front.x - UiStyle.WINDOW_SHADOW.x), 360)
+	if paper:
+		_cascade = PILE
+		_card_size = Vector2(minf(440, width - PILE.x * 2 - UiStyle.WINDOW_SHADOW.x), 384)
+		_front = Vector2(floorf((width - _card_size.x) / 2 - PILE.x), 22)
+	else:
+		_front = FRONT_TALL if tall else FRONT
+		_card_size = Vector2(minf(440, width - _front.x - UiStyle.WINDOW_SHADOW.x), 360)
 	stack.size = Vector2(width, 410)
 	ScreenLayout.put($Card/Nav, [0.5, -150], [0, 426], [0.5, 150], [0, 466])
 	ScreenLayout.put(%AcceptButton, [0.5, -110], [0, 482], [0.5, 110], [0, 530])
@@ -52,6 +68,9 @@ func _reset_order():
 
 
 func _rebuild():
+	# An unfinished fold dies with its sheet.
+	if paper and not _cards.is_empty() and _cards[0].scale.y != 1.0:
+		_flying = false
 	for c in _cards:
 		c.queue_free()
 	_cards.clear()
@@ -59,7 +78,7 @@ func _rebuild():
 	var shown := mini(VISIBLE_CARDS, _order.size())
 	# Build bottom-up so the top card is drawn last.
 	for depth in range(shown - 1, -1, -1):
-		var card_node := _make_card(_order[depth], depth == 0)
+		var card_node := _make_sheet(_order[depth], depth == 0) if paper else _make_card(_order[depth], depth == 0)
 		_place(card_node, depth)
 		stack.add_child(card_node)
 		_cards.push_front(card_node)
@@ -75,7 +94,14 @@ func _rebuild():
 
 func _place(card_node: Control, depth: int):
 	card_node.size = _card_size
-	card_node.position = _front + CASCADE * depth
+	card_node.position = _front + _cascade * depth
+
+
+func _make_sheet(index: int, front: bool) -> Control:
+	var sheet := ReportSheet.new(GameState.reports[index], index, GameState.reports.size())
+	sheet.front = front
+	sheet.mouse_filter = Control.MOUSE_FILTER_STOP
+	return sheet
 
 
 func _make_card(index: int, front: bool) -> Panel:
@@ -142,6 +168,9 @@ func _add_label(parent: Container, text: String, variation: String, centered: bo
 func _on_top_card_input(event: InputEvent):
 	if _flying or _cards.is_empty():
 		return
+	if paper:
+		_leaf_by_swipe(event)
+		return
 	var top := _cards[0]
 
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
@@ -164,15 +193,69 @@ func _on_top_card_input(event: InputEvent):
 			_frame = WinZoom.outline(self, at)
 
 
+func _leaf_by_swipe(event: InputEvent):
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		_dragging = event.pressed
+		_drag_start = event.global_position
+	elif event is InputEventMouseMotion and _dragging:
+		# Up or to the left for the next report, down or to the right for the last.
+		var way: Vector2 = event.global_position - _drag_start
+		if way.length() > LEAF_DISTANCE:
+			_dragging = false
+			swipe(1 if way.x + way.y < 0 else -1)
+
+
+func _unhandled_key_input(event: InputEvent):
+	if visible and card.visible:
+		for pair in [["ui_right", 1], ["ui_left", -1]]:
+			if event.is_action_pressed(pair[0]):
+				swipe(pair[1])
+				get_viewport().set_input_as_handled()
+
+
+## Folds the top sheet over (1) or brings the last one back (-1), in jumps.
+func _leaf(direction: int):
+	_flying = true
+	Sfx.play("paper")
+	var steps := FOLD.duplicate()
+	if direction < 0:
+		_order.push_front(_order.pop_back())
+		_rebuild()
+		steps.reverse()
+	var sheet: ReportSheet = _cards[0]
+	if direction < 0:
+		_fold(sheet, steps[0])
+	var tween := sheet.create_tween()
+	for height in steps:
+		tween.tween_callback(_fold.bind(sheet, height))
+		tween.tween_interval(FOLD_TIME)
+	tween.tween_callback(func():
+		_flying = false
+		if direction > 0:
+			_order.push_back(_order.pop_front())
+		_rebuild())
+
+
+func _fold(sheet: ReportSheet, height: float):
+	sheet.blank = height < 0
+	sheet.scale.y = height
+	# Paper turns away from the light as it stands up.
+	var shade := lerpf(0.8, 1.0, absf(height))
+	sheet.modulate = Color(shade, shade, shade)
+
+
 func _drop_frame():
 	if is_instance_valid(_frame):
 		_frame.queue_free()
 	_frame = null
 
 
-## The front window goes to the back of the cascade.
-func swipe(_direction: float):
-	if not _cards.is_empty():
+## The next report (1) or the one before (-1).
+func swipe(direction: int):
+	if paper:
+		if not _flying and _cards.size() > 1:
+			_leaf(direction)
+	elif not _cards.is_empty():
 		_send_back(WinZoom.rect_of(_cards[0]))
 
 
