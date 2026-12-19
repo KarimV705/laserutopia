@@ -1,16 +1,67 @@
 extends Panel
+## Console along the bottom of the screen, in two tiers. Big keys bookend it:
+## Аудит on the left, Завершить ход on the right. Between them the strip of
+## the empire's resources and Caesar's energy, with the Указ and Донесения
+## tabs on top of it. The turn and date sit in a chip at the top of the screen.
 
 @onready var order_panel = $"../../../CanvasLayer/OrderPanel"
-@onready var blocker = $"../../../CanvasLayer/Blocker"
+@onready var audit_panel = $"../../../CanvasLayer/AuditPanel"
+@onready var news_panel = $"../../../CanvasLayer/NewsPanel"
+@onready var resources_row: HBoxContainer = %Resources
+@onready var energy_row: HBoxContainer = %Energy
+
+var _value_labels := {}
+var _delta_labels := {}
+
 
 func _ready():
-	$NextTurnButton.pressed.connect(_on_next_turn_pressed)
-	$OrderButton.pressed.connect(_on_order_pressed)
+	%AuditButton.pressed.connect(audit_panel.open)
+	%OrderButton.pressed.connect(order_panel.open)
+	%ReportsButton.pressed.connect(news_panel.open)
+	%NextTurnButton.pressed.connect(_on_next_turn_pressed)
 
+	_build_resources()
+	GameState.energy_changed.connect(update_display)
+	GameState.reports_changed.connect(update_display)
 	update_display()
 
-	print("GameStatePanel запущен")
-	print("Текущий ход: ", GameState.current_turn)
+
+func _build_resources():
+	# Read-outs in one line, split by hairlines: icon, value, trend.
+	for i in GameState.RESOURCES.size():
+		var info: Dictionary = GameState.RESOURCES[i]
+		if i > 0:
+			var rule := VSeparator.new()
+			rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			resources_row.add_child(rule)
+		# Read-outs share the free width equally, so the hairlines stay evenly
+		# spaced on any screen and the row never pushes past its edges.
+		var item := HBoxContainer.new()
+		item.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		item.alignment = BoxContainer.ALIGNMENT_CENTER
+		item.add_theme_constant_override("separation", 6)
+		item.tooltip_text = info["name"]
+		item.mouse_filter = Control.MOUSE_FILTER_PASS
+
+		item.add_child(_label(info["icon"], "IconLabel"))
+		var value := _label("", "ResourceValue")
+		var delta := _label("", "DeltaFlat")
+		item.add_child(value)
+		item.add_child(delta)
+
+		resources_row.add_child(item)
+		_value_labels[info["id"]] = value
+		_delta_labels[info["id"]] = delta
+
+
+func _label(text: String, variation: String) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.theme_type_variation = variation
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return label
 
 
 func _on_next_turn_pressed():
@@ -18,16 +69,33 @@ func _on_next_turn_pressed():
 	update_display()
 
 
-func _on_order_pressed():
-	if GameState.available_orders <= 0:
-		return
-
-	order_panel.visible = true
-	blocker.visible = true
-	visible = false
-
 func update_display():
-	$NextTurnButton/TurnNumber.text = "TURN " + str(GameState.current_turn)
-	$Date.text = GameState.get_date_string()
-	$OrderButton/Label.text = "ORDERS: " + str(GameState.available_orders)
-	$OrderButton.disabled = GameState.available_orders <= 0
+	%Date.text = GameState.get_date_string()
+	%TurnNumber.text = "Ход " + Roman.numeral(GameState.current_turn)
+	%ReportsButton.text = "Донесения (%d)" % GameState.reports.size()
+
+	for info in GameState.RESOURCES:
+		var id: String = info["id"]
+		var delta := GameState.resource_delta(id)
+		_value_labels[id].text = str(GameState.resources[id])
+		var delta_label: Label = _delta_labels[id]
+		if delta > 0:
+			delta_label.text = "▲"
+			delta_label.theme_type_variation = "DeltaUp"
+		elif delta < 0:
+			delta_label.text = "▼"
+			delta_label.theme_type_variation = "DeltaDown"
+		else:
+			delta_label.text = ""
+			delta_label.theme_type_variation = "DeltaFlat"
+
+	_update_energy()
+
+
+# One square per point of energy: filled while it lasts, hollow once spent.
+func _update_energy():
+	while energy_row.get_child_count() < GameState.ENERGY_PER_TURN:
+		energy_row.add_child(_label("■", "EnergyToken"))
+	for i in energy_row.get_child_count():
+		energy_row.get_child(i).text = "■" if i < GameState.energy else "□"
+	energy_row.tooltip_text = "Энергия Цезаря: %d из %d. Аудит и указ стоят по 1 энергии." % [GameState.energy, GameState.ENERGY_PER_TURN]
