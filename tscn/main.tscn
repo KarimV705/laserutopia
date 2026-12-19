@@ -16,6 +16,8 @@
 
 [ext_resource type="PackedScene" path="res://tscn/news_panel.tscn" id="13_news"]
 
+[ext_resource type="PackedScene" path="res://tscn/menu_panel.tscn" id="15_menu"]
+
 [ext_resource type="Script" path="res://scripts/region_panel.gd" id="14_regionpanel"]
 
 [ext_resource type="Script" path="res://scripts/map_3d.gd" id="21_map3d"]
@@ -3821,6 +3823,19 @@ theme_type_variation = &"DateLabel"
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 vertical_alignment = 1
 
+[node name="MenuButton" type="Button" parent="WorldMap/UI"]
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = 154.0
+offset_top = 16.0
+offset_right = 222.0
+offset_bottom = 48.0
+focus_mode = 0
+theme = ExtResource("8_theme")
+theme_type_variation = &"IconButton"
+text = "Меню"
+
 [node name="GameStatePanel" type="Panel" parent="WorldMap/UI"]
 anchors_preset = 12
 anchor_top = 1.0
@@ -3964,3 +3979,5 @@ script = ExtResource("5_8kplt")
 [node name="AuditPanel" parent="CanvasLayer" instance=ExtResource("12_audit")]
 
 [node name="NewsPanel" parent="CanvasLayer" instance=ExtResource("13_news")]
+
+[node name="MenuPanel" parent="CanvasLayer" instance=ExtResource("15_menu")]

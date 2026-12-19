@@ -89,6 +89,10 @@ func build_theme():
 	# Names of provinces and people, questions: double size.
 	add_label_variation(theme, "TitleLabel", dos, UiStyle.TEXT_BIG, INK)
 	add_label_variation(theme, "PanelTitle", dos, UiStyle.TEXT_BIG, INK)
+	add_label_variation(theme, "LogoLabel", dos, UiStyle.TEXT_LOGO, INK)
+	theme.set_color("font_shadow_color", "LogoLabel", UiStyle.TITLE_ICON)
+	theme.set_constant("shadow_offset_x", "LogoLabel", 4)
+	theme.set_constant("shadow_offset_y", "LogoLabel", 4)
 	# Prose: what officials say, explanations.
 	add_label_variation(theme, "BodyText", dos, UiStyle.TEXT, INK)
 	add_label_variation(theme, "OrderText", dos, UiStyle.TEXT_BIG, INK)

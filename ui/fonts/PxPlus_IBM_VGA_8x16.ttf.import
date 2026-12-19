@@ -13,8 +13,8 @@ dest_files=["res://.godot/imported/PxPlus_IBM_VGA_8x16.ttf-79fa817b7055890608dda
 [params]
 
 Rendering=null
-antialiasing=1
-generate_mipmaps=true
+antialiasing=0
+generate_mipmaps=false
 disable_embedded_bitmaps=true
 multichannel_signed_distance_field=false
 msdf_pixel_range=8

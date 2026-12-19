@@ -98,6 +98,7 @@ func _label(text: String, variation: String) -> Label:
 
 func _on_next_turn_pressed():
 	GameState.next_turn()
+	Sfx.play("printer")
 	update_display()
 
 

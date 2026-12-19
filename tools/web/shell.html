@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<!-- Page of the web version: the loading screen in the look of the terminal.
+     Godot fills in the $GODOT_ words; tools/build_web.sh puts vga.ttf next to it. -->
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+<title>$GODOT_PROJECT_NAME</title>
+<style>
+@font-face { font-family: VGA; src: url(vga.ttf); font-display: block; }
+html, body, #canvas { margin: 0; padding: 0; border: 0; }
+body { background: #18226b; overflow: hidden; touch-action: none; }
+#canvas { display: block; }
+#canvas:focus { outline: none; }
+#status {
+	position: absolute; inset: 0; padding: 24px; box-sizing: border-box;
+	background: #18226b; color: #d9cbe6;
+	font: 16px/22px VGA, monospace; white-space: pre-wrap;
+}
+</style>
+$GODOT_HEAD_INCLUDE
+</head>
+<body>
+<canvas id="canvas"></canvas>
+<noscript>Включите JavaScript, чтобы играть.</noscript>
+<div id="status"></div>
+<script src="$GODOT_URL"></script>
+<script>
+const GODOT_CONFIG = $GODOT_CONFIG;
+const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
+const engine = new Engine(GODOT_CONFIG);
+const screen_ = document.getElementById('status');
+const CELLS = 24;
+
+function print(text) {
+	screen_.textContent = 'ИМПЕРСКИЙ ТЕРМИНАЛ\n\n' + text;
+}
+
+function progress(part) {
+	const full = Math.round(part * CELLS);
+	print('Загрузка империи\n' + '█'.repeat(full) + '░'.repeat(CELLS - full) + ' ' + Math.round(part * 100) + '%'
+		+ (part >= 1 ? '\n\nСтроим провинции...' : ''));
+}
+
+function fail(error) {
+	console.error(error);
+	print('Терминал не запустился:\n' + (error && error.message ? error.message : error)
+		+ '\n\nОбновите страницу или откройте её в другом браузере.');
+}
+
+const missing = Engine.getMissingFeatures({ threads: GODOT_THREADS_ENABLED });
+if (missing.length) {
+	fail('браузеру не хватает: ' + missing.join(', '));
+} else {
+	progress(0);
+	engine.startGame({
+		onProgress: (current, total) => { if (total > 0) progress(Math.min(current / total, 1)); },
+	}).then(() => screen_.remove(), fail);
+}
+</script>
+</body>
+</html>

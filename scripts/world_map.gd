@@ -3,6 +3,10 @@ extends Node2D
 
 @onready var map_3d: Map3D = $"../Map3D"
 @onready var region_panel = $UI/RegionPanel
+@onready var menu_panel = $"../CanvasLayer/MenuPanel"
+@onready var blocker = $"../CanvasLayer/Blocker"
+
+var _boot_layer: CanvasLayer
 
 
 func _ready():
@@ -16,19 +20,47 @@ func _ready():
 	map_3d.region_clicked.connect(_on_region_selected)
 	region_panel.dismissed.connect(_clear_selection)
 	GameState.regions = regions
+	$UI/MenuButton.pressed.connect(menu_panel.open)
+	menu_panel.new_game.connect(region_panel.hide_card)
+	menu_panel.closed.connect(func(): $UI.visible = true)
+	_boot(regions.filter(func(region): return region.playable).size())
 	get_viewport().size_changed.connect(_arrange)
 	_arrange()
+
+
+## The self-test of the machine, then the menu over the bare map, then the game.
+func _boot(provinces: int):
+	$UI.visible = false
+	blocker.visible = true
+	_boot_layer = CanvasLayer.new()
+	_boot_layer.layer = 50
+	add_child(_boot_layer)
+	var screen := BootScreen.new(provinces)
+	_boot_layer.add_child(screen)
+	screen.finished.connect(func():
+		_boot_layer.queue_free()
+		menu_panel.open())
+
+
+## Straight to the game, for tests.
+func skip_boot():
+	_boot_layer.free()
+	blocker.visible = false
+	$UI.visible = true
 
 
 ## The date: a chip in the middle, or a line across the top of a tall window.
 func _arrange():
 	if ScreenLayout.is_tall(get_viewport_rect().size):
-		ScreenLayout.put($UI/Clock, [0, 12], [0, 12], [1, -12], [0, 44])
+		ScreenLayout.put($UI/Clock, [0, 12], [0, 12], [1, -92], [0, 44])
+		ScreenLayout.put($UI/MenuButton, [1, -84], [0, 12], [1, -12], [0, 44])
 	else:
-		ScreenLayout.put($UI/Clock, [0.5, -150], [0, 16], [0.5, 150], [0, 44])
+		ScreenLayout.put($UI/Clock, [0.5, -150], [0, 16], [0.5, 150], [0, 48])
+		ScreenLayout.put($UI/MenuButton, [0.5, 154], [0, 16], [0.5, 222], [0, 48])
 
 
 func _on_region_selected(region: Region):
+	Sfx.play("select")
 	region_panel.show_region(region, map_3d.screen_rect(region))
 	map_3d.set_selected(region)
 	map_3d.bring_into(region, region_panel.free_map())

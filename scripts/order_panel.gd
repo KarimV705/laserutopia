@@ -144,6 +144,7 @@ func _on_confirm_pressed():
 	if not GameState.add_order(by_kind["subject"], by_kind["action"], by_kind["target"]):
 		return
 
+	Sfx.play("stamp")
 	for slot in slots:
 		slot.clear(false)
 	update_order_display()

@@ -35,8 +35,10 @@ const INK := UiStyle.INK
 ## the camera is far away.
 const ABOVE_WATER := 0.004
 const ABOVE_SHADOW := 0.006
+const ABOVE_ROAD := 0.008
 const ABOVE_GLOW := 0.01
 const CAST_SHADOW := preload("res://shaders/cast_shadow.gdshader")
+const TRACE := preload("res://shaders/circuit_trace.gdshader")
 const EVENING_SCREEN := preload("res://shaders/evening_screen.gdshader")
 ## Outline of the selected province.
 const SELECT_COLOR := UiStyle.INK
@@ -97,6 +99,8 @@ var _lamp_glow: ShaderMaterial
 var _landmark_stone: StandardMaterial3D
 ## Materials of the shadows cast on the ground.
 var _shadows: Array[ShaderMaterial] = []
+var _shadow_nodes: Array[MeshInstance3D] = []
+var _shadows_seen := true
 ## The names, printed over the picture.
 var _names: MapNames
 var _since_light := 0.0
@@ -133,6 +137,7 @@ func build(regions: Array, lands: Array = [], lakes: Array = [], rivers: Array =
 	_reveal_known_lands(regions, map_rect)
 	_build_capitol()
 	_build_landmarks()
+	_build_roads()
 	_print_names(lands)
 	_apply_light()
 	# Start over Roman Africa.
@@ -227,6 +232,8 @@ const LIGHT_STEP := 1.0 / 20.0
 
 
 func _advance_time(delta: float):
+	# After a pause (a hidden browser tab) the day goes on from where it was.
+	delta = minf(delta, 0.1)
 	time_of_day = fposmod(time_of_day + delta / day_length, 1.0)
 	_since_light += delta
 	if _since_light >= LIGHT_STEP:
@@ -248,12 +255,23 @@ func _apply_light():
 	for shadow in _shadows:
 		shadow.set_shader_parameter("light", light.shade)
 		shadow.set_shader_parameter("reach", light.reach)
+	# On the sea the shadow has a color of its own: it fades into the water.
+	_sea_shadow_material().set_shader_parameter("surface", SEA_COLOR.lerp(UiStyle.MAP_SEA_SHADOW, light.strength))
 	_lamp_material.albedo_color = UiStyle.MAP_LAMP_OFF.lerp(UiStyle.MAP_LAMP, light.lamps)
 	# Small things need more light than the ground to be made out, at night most.
 	_landmark_stone.albedo_color = Color(1.35, 1.35, 1.4).lerp(Color(1.7, 1.9, 2.2), light.lamps)
 	_lamp_glow.set_shader_parameter("intensity", light.lamps * 0.75)
 	_cast_capitol_shadow(light.reach)
-	_names.night = light.night
+	# Faded out, a shadow may still differ from the ground of a neighbour.
+	var shadows_seen: bool = light.strength > 0.01
+	if shadows_seen != _shadows_seen:
+		_shadows_seen = shadows_seen
+		for node in _shadow_nodes:
+			node.visible = shadows_seen
+	_names.set_night(light.night, light.dawn)
+	for trace in _traces:
+		trace.set_shader_parameter("light", light.total)
+		trace.set_shader_parameter("lamps", light.lamps)
 
 
 func _cast_shadow_material(surface: Color, lift: float) -> ShaderMaterial:
@@ -271,6 +289,8 @@ func _shadow_of(mesh: Mesh, material: ShaderMaterial) -> MeshInstance3D:
 	shadow.mesh = mesh
 	shadow.material_override = material
 	shadow.extra_cull_margin = 4.0
+	shadow.visible = _shadows_seen
+	_shadow_nodes.append(shadow)
 	shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return shadow
 
@@ -671,6 +691,90 @@ func _build_landmarks():
 			node.add_child(_shadow_of(built[kind].stone, shade))
 
 
+# --- roads -----------------------------------------------------------------
+
+## Width of a road and size of a city, in map pixels.
+const ROMAN_ROAD := 8.0
+const TRAIL := 5.0
+const CITY := 15.0
+
+var _traces: Array[ShaderMaterial] = []
+
+
+## Traces of a circuit board between the cities (see tools/lay_roads.gd). Each
+## piece lies on its own slab and rises with it.
+func _build_roads():
+	var solid := _trace_material(0.0)
+	var dashed := _trace_material(30.0)
+	for road in MapRoads.ROADS:
+		var run := PackedVector2Array()
+		var start := 0.0
+		var way := 0.0
+		var owner = null
+		var points := _dense(road[1], 8.0)
+		for i in points.size() - 1:
+			var here = _playable_at((points[i] + points[i + 1]) / 2.0)
+			if here != owner:
+				_lay_trace(run, start, owner, road[0], solid, dashed)
+				run = PackedVector2Array([points[i]])
+				start = way
+				owner = here
+			run.append(points[i + 1])
+			way += points[i].distance_to(points[i + 1])
+		_lay_trace(run, start, owner, road[0], solid, dashed)
+	# A city is a contact pad: copper with a hole in it.
+	for node in MapRoads.CITIES:
+		var at: Vector2 = MapRoads.CITIES[node]
+		var region = _playable_at(at)
+		if region == null:
+			continue
+		for part in [[CITY, solid, 0.0004], [CITY * 0.5, _slabs[region].material, 0.0008]]:
+			var square := PackedVector2Array()
+			for k in 8:
+				square.append(at + Vector2.from_angle(TAU * (k + 0.5) / 8.0) * part[0])
+			var pad := MeshInstance3D.new()
+			pad.mesh = _flat(square, _slabs[region].height + ABOVE_ROAD + part[2])
+			pad.material_override = part[1]
+			_slabs[region].node.add_child(pad)
+
+
+func _trace_material(dash: float) -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = TRACE
+	material.set_shader_parameter("copper", UiStyle.MAP_ROAD)
+	material.set_shader_parameter("signal", UiStyle.MAP_LAMP)
+	material.set_shader_parameter("dash", dash)
+	_traces.append(material)
+	return material
+
+
+func _lay_trace(line: PackedVector2Array, start: float, region, roman: bool, solid: Material, dashed: Material):
+	if region == null or line.size() < 2:
+		return
+	var trace := MeshInstance3D.new()
+	trace.mesh = _ribbon(line, ROMAN_ROAD if roman else TRAIL, _slabs[region].height + ABOVE_ROAD, false, start)
+	trace.material_override = solid if roman else dashed
+	trace.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_slabs[region].node.add_child(trace)
+
+
+func _dense(corners: Array, step: float) -> PackedVector2Array:
+	var points := PackedVector2Array([corners[0]])
+	for i in corners.size() - 1:
+		var parts := maxi(1, int(corners[i].distance_to(corners[i + 1]) / step))
+		for k in parts:
+			points.append(corners[i].lerp(corners[i + 1], (k + 1.0) / parts))
+	return points
+
+
+func _playable_at(point: Vector2):
+	for region in _revealed:
+		var entry: Dictionary = _slabs[region]
+		if entry.box.has_point(point) and entry.shapes.any(func(shape): return Geometry2D.is_point_in_polygon(point, shape)):
+			return region
+	return null
+
+
 ## A flat disc whose vertex alpha fades to the rim, for the light of lamps.
 func _disc(radius: float) -> ArrayMesh:
 	var st := SurfaceTool.new()
@@ -737,8 +841,9 @@ func _flat(shape: PackedVector2Array, height: float) -> ArrayMesh:
 
 
 ## A flat band along `line`. With `falloff` its vertex alpha fades from the
-## middle (1) to both edges (0), for glow.
-func _ribbon(line: PackedVector2Array, width: float, height: float, falloff := false) -> ArrayMesh:
+## middle (1) to both edges (0), for glow. UV.x is the way along the line,
+## counted from `start`.
+func _ribbon(line: PackedVector2Array, width: float, height: float, falloff := false, start := 0.0) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var half := width * 0.5
@@ -752,7 +857,9 @@ func _ribbon(line: PackedVector2Array, width: float, height: float, falloff := f
 		left.append(line[i] + normal * half)
 		right.append(line[i] - normal * half)
 	var edge_alpha := 0.0 if falloff else 1.0
+	var way := start
 	for i in line.size() - 1:
+		var next_way := way + line[i].distance_to(line[i + 1])
 		# Two strips: left edge → centre → right edge.
 		var quads := [[left[i], line[i], line[i + 1], left[i + 1]], [line[i], right[i], right[i + 1], line[i + 1]]]
 		var alphas := [[edge_alpha, 1.0, 1.0, edge_alpha], [1.0, edge_alpha, edge_alpha, 1.0]]
@@ -760,8 +867,10 @@ func _ribbon(line: PackedVector2Array, width: float, height: float, falloff := f
 			for k in [0, 1, 2, 0, 2, 3]:
 				var p: Vector2 = quads[q][k]
 				st.set_color(Color(1, 1, 1, alphas[q][k]))
+				st.set_uv(Vector2(way if k < 2 else next_way, 0))
 				st.set_normal(Vector3.UP)
 				st.add_vertex(Vector3(p.x * PX, height, p.y * PX))
+		way = next_way
 	return st.commit()
 
 
@@ -963,15 +1072,7 @@ func _region_at(screen_position: Vector2):
 	var hit = _ground_at(screen_position, SLAB_HEIGHT)
 	if hit == null:
 		return null
-	var point := Vector2(hit.x, hit.z) / PX
-	for region in _revealed:
-		var entry: Dictionary = _slabs[region]
-		if not entry.box.has_point(point):
-			continue
-		for shape in entry.shapes:
-			if Geometry2D.is_point_in_polygon(point, shape):
-				return region
-	return null
+	return _playable_at(Vector2(hit.x, hit.z) / PX)
 
 
 func _zoom(factor: float):

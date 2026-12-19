@@ -64,6 +64,8 @@ const MAP_SEA_SHADOW := Color(0.28, 0.62, 0.9)
 ## Lamps of the landmarks by day and by night; the sun itself is in DayCycle.
 const MAP_LAMP_OFF := Color(0.36, 0.55, 0.85)
 const MAP_LAMP := Color(1.0, 0.8, 0.45)
+## Roads and cities: the copper of a circuit board.
+const MAP_ROAD := Color(0.8, 0.58, 0.44)
 ## Temple roof of the Capitol.
 const MAP_ROOF := Color(0.95, 0.6, 0.52)
 
@@ -85,10 +87,12 @@ const WINDOW_SHADOW_COLOR := Color(0.09, 0.13, 0.42, 0.22)
 
 # --- type ---------------------------------------------------------------------
 ## One font: the 8×16 text mode of a VGA card. Its pixels are whole only at
-## multiples of 16, so there are two sizes and no others.
+## multiples of 16, so there are two sizes and no others; the logo alone is
+## larger.
 const FONT_PATH := "res://ui/fonts/PxPlus_IBM_VGA_8x16.ttf"
 const TEXT := 16
 const TEXT_BIG := 32
+const TEXT_LOGO := 64
 
 enum { RAISED, SUNKEN, PRESSED }
 

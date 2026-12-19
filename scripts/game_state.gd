@@ -61,8 +61,7 @@ var current_day: int = 15
 var current_month: int = 3
 var current_year: int = 112
 
-## Reported values of the empire's resources and their values a turn ago.
-var resources := {
+const FIRST_RESOURCES := {
 	"treasury": 1000,
 	"legions": 5000,
 	"food": 80,
@@ -70,6 +69,8 @@ var resources := {
 	"power": 50,
 	"support": 70,
 }
+## Reported values of the empire's resources and their values a turn ago.
+var resources := FIRST_RESOURCES.duplicate()
 var previous_resources := resources.duplicate()
 
 ## Caesar's energy: every audit and every decree costs one.
@@ -78,14 +79,48 @@ var energy: int = ENERGY_PER_TURN
 var regions: Array = []
 var pending_orders: Array[Dictionary] = []
 
-## Reports produced by the last turn: {"from", "text", "effect"}.
-var reports: Array[Dictionary] = [
+## Reports waiting for Caesar on the first day: {"from", "text"} and, if needed,
+## "effect" (what past orders led to) and "stamp".
+const FIRST_REPORTS: Array[Dictionary] = [
 	{
 		"from": "Канцелярия",
 		"text": "Цезарь вступил в должность. Сенат приветствует его и ждёт первых указов.",
-		"effect": "",
+		"stamp": "Принято",
+	},
+	{
+		"from": "Гай Туллий, квестор",
+		"text": "Подати с Нумидии собраны полностью. Расхождение в триста талантов объясняется ошибкой писца. Писец уже наказан.",
+		"stamp": "Проверено",
+	},
+	{
+		"from": "Публий Корнелий, легат",
+		"text": "На лимесе спокойно. Кочевники подходили к лагерю трижды, но всякий раз передумывали. Потерь нет, если не считать обоза.",
+		"stamp": "Срочно",
+	},
+	{
+		"from": "Луций Валерий, префект",
+		"text": "Зерно отгружено. Две баржи утонули, но по ведомостям они дошли, поэтому нехватки нет.",
+		"stamp": "Проверено",
+	},
+	{
+		"from": "Станция в Гарамантиде",
+		"text": "Антенна ловит сигнал неизвестного происхождения. Он повторяется каждую ночь. Просим масла для ламп и указаний.",
+		"stamp": "Секретно",
 	},
 ]
+## Routine papers, two of them with every turn. Placeholder texts: they change
+## nothing in the game until reports get their own generator.
+const ROUTINE_REPORTS: Array[Dictionary] = [
+	{"from": "Гай Туллий, квестор", "text": "Мост почти достроен. Просим ещё столько же, чтобы достроить его окончательно.", "stamp": "Срочно"},
+	{"from": "Публий Корнелий, легат", "text": "Учения прошли успешно. Условный противник сдался, настоящий на учения не явился."},
+	{"from": "Луций Валерий, префект", "text": "Мыши в амбарах побеждены. Просим закупить зерно взамен израсходованного в ходе победы.", "stamp": "Проверено"},
+	{"from": "Станция в Гарамантиде", "text": "Сигнал стал громче. Верблюды отказываются подходить к антенне.", "stamp": "Секретно"},
+	{"from": "Гай Туллий, квестор", "text": "Проверка казны завершена. Проверяющий повышен в должности и переведён в другую провинцию.", "stamp": "Проверено"},
+	{"from": "Публий Корнелий, легат", "text": "Легион просит сандалии. Прошлая партия оказалась на одну ногу."},
+]
+
+## Reports produced by the last turn.
+var reports: Array[Dictionary] = FIRST_REPORTS.duplicate()
 
 
 func spend_energy() -> bool:
@@ -118,15 +153,16 @@ func process_pending_orders():
 		reports.append({
 			"from": "Легат, " + order["subject"],
 			"text": "Указ получен: «%s — %s — %s». Приступаем к исполнению." % [order["subject"], order["action"], order["target"]],
-			"effect": "",
 		})
 
 	if reports.is_empty():
 		reports.append({
 			"from": "Канцелярия",
 			"text": "За неделю указов не поступало. В империи спокойно — по крайней мере, на бумаге.",
-			"effect": "",
 		})
+
+	for i in 2:
+		reports.append(ROUTINE_REPORTS[(current_turn * 2 - 2 + i) % ROUTINE_REPORTS.size()])
 
 	pending_orders.clear()
 	reports_changed.emit()
@@ -150,6 +186,21 @@ func next_turn():
 		current_year += 1
 
 	turn_advanced.emit()
+
+
+## Back to the first day.
+func new_game():
+	current_turn = 1
+	current_day = 15
+	current_month = 3
+	current_year = 112
+	resources = FIRST_RESOURCES.duplicate()
+	previous_resources = resources.duplicate()
+	pending_orders.clear()
+	reports = FIRST_REPORTS.duplicate()
+	energy = ENERGY_PER_TURN
+	energy_changed.emit()
+	reports_changed.emit()
 
 
 func resource_delta(id: String) -> int:

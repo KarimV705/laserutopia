@@ -35,8 +35,16 @@ static func scale_for(window: Vector2, touch: bool) -> float:
 static func follow(window: Window):
 	window.content_scale_size = Vector2i.ZERO
 	window.min_size = LEAST_WINDOW
+	var font: FontFile = load(UiStyle.FONT_PATH)
 	var update := func():
-		window.content_scale_factor = scale_for(window.size, DisplayServer.is_touchscreen_available())
+		var scale := scale_for(window.size, DisplayServer.is_touchscreen_available())
+		# Hard pixels, as on a DOS screen: smoothing turns the letters to soap.
+		# Only a window too small for whole letters has to be smoothed.
+		var smooth := scale < 1.0
+		font.antialiasing = TextServer.FONT_ANTIALIASING_GRAY if smooth else TextServer.FONT_ANTIALIASING_NONE
+		window.canvas_item_default_texture_filter = (Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_LINEAR if smooth
+				else Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST)
+		window.content_scale_factor = scale
 	window.size_changed.connect(update)
 	update.call()
 

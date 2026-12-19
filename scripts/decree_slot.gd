@@ -35,6 +35,7 @@ func is_empty() -> bool:
 
 func set_block(data: Dictionary):
 	clear(false)
+	Sfx.play("place")
 	block_data = data
 	_block = DecreeBlock.create(data["kind"], data["text"])
 	_block.mouse_filter = Control.MOUSE_FILTER_IGNORE

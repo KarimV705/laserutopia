@@ -17,13 +17,14 @@ const CLOSE := 70.0
 const GAP := Vector2(6, 1)
 
 var camera: Camera3D
-var night := false:
-	set(value):
-		if night != value:
-			night = value
-			queue_redraw()
+
+## How far the night has come, 0..1, and whether it is leaving.
+var _night := 0.0
+var _dawn := false
 
 var _names: Array[Dictionary] = []
+var _west := 0.0
+var _east := 1.0
 
 
 func _ready():
@@ -38,8 +39,27 @@ func add(text: String, at: Vector3, room: float, color: Color, rank: int):
 	_names.append({"text": text.to_upper(), "at": at, "room": room, "color": color, "rank": rank})
 
 
+## The names do not change color all at once: the change runs over the map from
+## the east, where the night and the sun come from.
+func set_night(value: float, dawn: bool):
+	if not is_equal_approx(value, _night) or dawn != _dawn:
+		_night = value
+		_dawn = dawn
+		queue_redraw()
+
+
+func _night_at(x: float) -> float:
+	const FADE := 0.25
+	var east := clampf(inverse_lerp(_west, _east, x), 0.0, 1.0)
+	var turn := east if _dawn else 1.0 - east
+	return clampf((_night * (1.0 + FADE) - turn) / FADE, 0.0, 1.0)
+
+
 ## Call once after the last add().
 func arrange():
+	var across := _names.map(func(entry): return entry.at.x)
+	_west = across.min()
+	_east = across.max()
 	_names.sort_custom(func(a, b):
 		return a.room > b.room if a.rank == b.rank else a.rank < b.rank)
 	queue_redraw()
@@ -72,8 +92,6 @@ func _draw():
 		if taken.any(func(other): return other.intersects(padded)):
 			continue
 		taken.append(padded)
-		var color: Color = entry.color
-		if night:
-			color = Color(NIGHT_INK, color.a)
+		var color: Color = entry.color.lerp(Color(NIGHT_INK, entry.color.a), _night_at(entry.at.x))
 		draw_string(FONT, box.position + Vector2(0, FONT.get_ascent(font_size)), entry.text,
 				HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)

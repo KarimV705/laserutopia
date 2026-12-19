@@ -14,5 +14,6 @@ echo "== web export"
 rm -rf build/web
 mkdir -p build/web
 "$GODOT" --headless --path . --export-release "Web" build/web/index.html >/dev/null 2>&1
+cp ui/fonts/PxPlus_IBM_VGA_8x16.ttf build/web/vga.ttf  # for the loading screen
 test -f build/web/index.pck || { echo "export failed: build/web/index.pck is missing" >&2; exit 1; }
 echo "== done: build/web ($(du -sh build/web | cut -f1))"

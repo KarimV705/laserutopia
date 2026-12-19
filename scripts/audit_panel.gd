@@ -4,6 +4,8 @@ extends ModalPanel
 
 ## Speed of the answers typed on the screen, characters per second.
 const TYPE_SPEED := 70.0
+## One tick of sound for so many characters.
+const TICK_EVERY := 4
 ## How long the bust takes to gather on the screen.
 const GATHER_TIME := 0.9
 const PORTRAIT_SHADER := preload("res://shaders/portrait.gdshader")
@@ -125,4 +127,10 @@ func _say(line: String):
 	answer_label.text = line
 	answer_label.visible_characters = 0
 	_typing = create_tween()
-	_typing.tween_property(answer_label, "visible_characters", line.length(), line.length() / TYPE_SPEED)
+	_typing.tween_method(_type, 0, line.length(), line.length() / TYPE_SPEED)
+
+
+func _type(count: int):
+	if count / TICK_EVERY > answer_label.visible_characters / TICK_EVERY:
+		Sfx.play("type")
+	answer_label.visible_characters = count

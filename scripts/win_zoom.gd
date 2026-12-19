@@ -18,6 +18,7 @@ var frame := Rect2():
 ## Plays the jump over everything else and calls `done` at the end. Freeing the
 ## returned node cancels it.
 static func play(host: Node, from: Rect2, to: Rect2, done := Callable()) -> WinZoom:
+	Sfx.play("open" if to.get_area() > from.get_area() else "close")
 	var zoom := outline(host, from)
 	var tween := zoom.create_tween()
 	for i in range(1, STEPS + 1):
