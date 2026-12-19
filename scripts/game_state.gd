@@ -55,6 +55,11 @@ const OFFICIALS := [
 
 const ENERGY_PER_TURN: int = 3
 
+const SETTINGS := "user://settings.cfg"
+
+## The Roman name the player chose; empty before the first start.
+var caesar_name := ""
+
 var current_turn: int = 1
 
 var current_day: int = 15
@@ -84,7 +89,7 @@ var pending_orders: Array[Dictionary] = []
 const FIRST_REPORTS: Array[Dictionary] = [
 	{
 		"from": "Канцелярия",
-		"text": "Цезарь вступил в должность. Сенат приветствует его и ждёт первых указов.",
+		"text": "{name} вступил в должность. Сенат приветствует его и ждёт первых указов.",
 		"stamp": "Принято",
 	},
 	{
@@ -121,6 +126,26 @@ const ROUTINE_REPORTS: Array[Dictionary] = [
 
 ## Reports produced by the last turn.
 var reports: Array[Dictionary] = FIRST_REPORTS.duplicate()
+
+
+func _enter_tree():
+	var config := ConfigFile.new()
+	config.load(SETTINGS)
+	caesar_name = config.get_value("player", "name", "")
+
+
+func set_caesar_name(value: String):
+	caesar_name = value
+	var config := ConfigFile.new()
+	config.load(SETTINGS)
+	config.set_value("player", "name", value)
+	config.save(SETTINGS)
+	reports_changed.emit()
+
+
+## Puts the player's name into a text where it says {name}.
+func with_name(text: String) -> String:
+	return text.replace("{name}", caesar_name if not caesar_name.is_empty() else "Цезарь")
 
 
 func spend_energy() -> bool:

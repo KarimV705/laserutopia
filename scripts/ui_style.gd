@@ -45,6 +45,12 @@ const BLOCK_COLORS := {
 	"action": Color("5b4bb0"),
 	"target": Color("2f7fc1"),
 }
+## Words of a Roman name, on the DOS screen of the first start.
+const NAME_COLORS := {
+	"given": Color("c2416f"),
+	"family": Color("5b4bb0"),
+	"nickname": Color("2f7fc1"),
+}
 
 # --- map --------------------------------------------------------------------
 ## *_TONE values multiply the material of a slab, so they may exceed 1.

@@ -1,11 +1,11 @@
 class_name DecreeBlock
 extends PanelContainer
-## A word of a decree (who / what / where). Drag it into a DecreeSlot, or click
+## A word of a decree (who / what / where) or of a Roman name. Drag it into a DecreeSlot, or click
 ## it to drop it into the first free slot.
 
 signal picked(block_data: Dictionary)
 
-## "subject", "action" or "target".
+## "subject", "action" or "target"; "given", "family" or "nickname".
 var kind := ""
 var text := ""
 
@@ -22,7 +22,7 @@ func _ready():
 	custom_minimum_size = Vector2(130, UiStyle.KEY_HEIGHT)
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mouse_default_cursor_shape = Control.CURSOR_DRAG
-	tooltip_text = "Перетащите в поле указа или нажмите"
+	tooltip_text = "Перетащите в поле или нажмите"
 
 	var label := Label.new()
 	label.text = text

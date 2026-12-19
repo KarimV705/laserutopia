@@ -53,6 +53,7 @@ func _add_credit(text: String, variation: String) -> Label:
 
 
 func _on_opened():
+	%Subtitle.text = GameState.with_name("{name}")
 	play_button.text = "Продолжить" if _playing else "Начать игру"
 	new_button.text = "Новая игра"
 	new_button.visible = _playing

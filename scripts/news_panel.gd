@@ -139,7 +139,7 @@ func _make_card(index: int, front: bool) -> Panel:
 	screen.add_child(box)
 
 	_add_label(box, "> входящее от: " + report["from"], "TerminalAlert", false)
-	var body := _add_label(box, report["text"], "TerminalText", false)
+	var body := _add_label(box, GameState.with_name(report["text"]), "TerminalText", false)
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 
 	if not String(report.get("effect", "")).is_empty():

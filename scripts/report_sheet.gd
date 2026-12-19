@@ -44,7 +44,7 @@ func _ready():
 	var post := String(_report["from"]).get_slice(", ", 1) if ", " in _report["from"] else ""
 	if not post.is_empty():
 		_text("Должность: " + post, "SmallText", [0, left], 12 + LINE * 3)
-	var body := _text(_report["text"], "BodyText", [0, left], 12 + LINE * 6)
+	var body := _text(GameState.with_name(_report["text"]), "BodyText", [0, left], 12 + LINE * 6)
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	if not String(_report.get("effect", "")).is_empty():
 		body.text += "\n\nИтог ваших указов: " + _report["effect"]

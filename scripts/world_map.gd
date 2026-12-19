@@ -21,7 +21,7 @@ func _ready():
 	region_panel.dismissed.connect(_clear_selection)
 	GameState.regions = regions
 	$UI/MenuButton.pressed.connect(menu_panel.open)
-	menu_panel.new_game.connect(region_panel.hide_card)
+	menu_panel.new_game.connect(_on_new_game)
 	menu_panel.closed.connect(func(): $UI.visible = true)
 	_boot(regions.filter(func(region): return region.playable).size())
 	get_viewport().size_changed.connect(_arrange)
@@ -38,8 +38,31 @@ func _boot(provinces: int):
 	var screen := BootScreen.new(provinces)
 	_boot_layer.add_child(screen)
 	screen.finished.connect(func():
+		screen.queue_free()
+		if GameState.caesar_name.is_empty():
+			_ask_name(menu_panel.open)
+		else:
+			_boot_layer.queue_free()
+			menu_panel.open())
+
+
+## Covers the screen with the DOS terminal until the player has a name.
+func _ask_name(then: Callable):
+	if not is_instance_valid(_boot_layer) or _boot_layer.is_queued_for_deletion():
+		_boot_layer = CanvasLayer.new()
+		_boot_layer.layer = 50
+		add_child(_boot_layer)
+	var screen := NameScreen.new()
+	_boot_layer.add_child(screen)
+	screen.chosen.connect(func():
 		_boot_layer.queue_free()
-		menu_panel.open())
+		then.call())
+
+
+## A new game belongs to a new Caesar, or to the same one if the name stays.
+func _on_new_game():
+	region_panel.hide_card()
+	_ask_name(func(): pass)
 
 
 ## Straight to the game, for tests.

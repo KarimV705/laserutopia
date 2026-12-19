@@ -83,6 +83,14 @@ func build_theme():
 	for kind in UiStyle.BLOCK_COLORS:
 		add_panel_variation(theme, "Block_" + kind, bevel(UiStyle.BLOCK_COLORS[kind], RAISED))
 
+	# The DOS screen of the first start: text mode, so no bevels at all.
+	for kind in UiStyle.NAME_COLORS:
+		var word := flat(UiStyle.NAME_COLORS[kind])
+		word.set_content_margin_all(UiStyle.SPACE_XS)
+		add_panel_variation(theme, "Block_" + kind, word)
+	add_panel_variation(theme, "DosSlot", framed(INK, MAUVE))
+	add_panel_variation(theme, "DosSlotActive", framed(INK_HOVER, WHITE))
+
 	# --- labels -----------------------------------------------------------
 	theme.set_color("font_color", "Label", INK)
 	theme.set_constant("line_spacing", "Label", 2)
@@ -121,8 +129,10 @@ func build_theme():
 	add_label_variation(theme, "TerminalSmall", dos, UiStyle.TEXT, MAUVE)
 	add_label_variation(theme, "TerminalAlert", dos, UiStyle.TEXT, ROSE)
 	add_label_variation(theme, "LcdText", dos, UiStyle.TEXT, MAUVE)
+	add_label_variation(theme, "DosText", dos, UiStyle.TEXT, MAUVE)
+	add_label_variation(theme, "DosName", dos, UiStyle.TEXT_BIG, WHITE)
 	# The DOS font has no line gap of its own.
-	for name in ["BodyText", "TerminalText", "SmallText", "RowNote"]:
+	for name in ["BodyText", "TerminalText", "SmallText", "RowNote", "DosText"]:
 		theme.set_constant("line_spacing", name, 6)
 	var lcd := bevel(INK, SUNKEN)
 	lcd.content_margin_left = 10
@@ -222,6 +232,14 @@ func build_theme():
 	theme.set_type_variation("EndTurnButton", "SealButton")
 	theme.set_font_size("font_size", "EndTurnButton", UiStyle.TEXT_BIG)
 
+	# A key of the DOS screen: inverse letters on a plain bar.
+	theme.set_type_variation("DosButton", "Button")
+	theme.set_stylebox("normal", "DosButton", flat(MAUVE))
+	theme.set_stylebox("hover", "DosButton", flat(WHITE))
+	theme.set_stylebox("pressed", "DosButton", flat(UiStyle.TITLE_ICON))
+	theme.set_stylebox("hover_pressed", "DosButton", flat(UiStyle.TITLE_ICON))
+	theme.set_stylebox("disabled", "DosButton", framed(INK, MUTED))
+
 	# Tabs on top of the resource strip (Указ, Донесения): open at the bottom,
 	# so each tab joins the strip under it, as in a Windows 95 property sheet.
 	theme.set_type_variation("TabButton", "Button")
@@ -275,6 +293,13 @@ func flat(bg: Color) -> StyleBoxFlat:
 	b.bg_color = bg
 	b.anti_aliasing = false
 	b.set_content_margin_all(UiStyle.SPACE_S)
+	return b
+
+
+func framed(bg: Color, line: Color) -> StyleBoxFlat:
+	var b := flat(bg)
+	b.border_color = line
+	b.set_border_width_all(1)
 	return b
 
 
