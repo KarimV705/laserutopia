@@ -78,7 +78,7 @@ func _arrange():
 		ScreenLayout.put($UI/Clock, [0, 12], [0, 12], [1, -92], [0, 44])
 		ScreenLayout.put($UI/MenuButton, [1, -84], [0, 12], [1, -12], [0, 44])
 	else:
-		ScreenLayout.put($UI/Clock, [0.5, -150], [0, 16], [0.5, 150], [0, 48])
+		ScreenLayout.put($UI/Clock, [0.5, -190], [0, 16], [0.5, 150], [0, 48])
 		ScreenLayout.put($UI/MenuButton, [0.5, 154], [0, 16], [0.5, 222], [0, 48])
 
 

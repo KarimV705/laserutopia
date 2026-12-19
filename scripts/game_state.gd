@@ -233,4 +233,4 @@ func resource_delta(id: String) -> int:
 
 
 func get_date_string() -> String:
-	return "%d %s %d г. н. э." % [current_day, MONTHS_GENITIVE[current_month - 1], current_year]
+	return "%d %s %d г. новой эры" % [current_day, MONTHS_GENITIVE[current_month - 1], current_year]

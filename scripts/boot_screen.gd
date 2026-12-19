@@ -19,14 +19,13 @@ func _init(provinces := 0):
 	var known := not GameState.caesar_name.is_empty()
 	_lines = PackedStringArray([
 		"ИМПЕРСКИЙ ТЕРМИНАЛ",
-		"Рим, 112 г. н. э.",
+		"Рим, 112 год новой эры",
 		"",
 		_row("Память", "640 К"),
 		_row("Связь с Капитолием", "есть"),
 		_row("Провинций на карте", str(provinces)),
 		_row("Сановников на службе", str(GameState.OFFICIALS.size())),
 		_row("Донесений не прочитано", str(GameState.reports.size())),
-		_row("Честность донесений", "не проверена"),
 		_row("Пользователь", "опознан" if known else "не опознан"),
 		"",
 		"Приветствуем, %s." % (GameState.caesar_name if known else "незнакомец"),

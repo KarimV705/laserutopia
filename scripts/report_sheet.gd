@@ -38,7 +38,7 @@ func _ready():
 	clip_contents = false
 	var left := STRIP + PAD
 	_text(_caption, "SmallText", [0, left], 12)
-	_text(GameState.get_date_string(), "SmallText", [0, left], 12).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_text(GameState.get_date_string(), "SmallText", [0, left], 12 + LINE)
 	var head := _text("От кого: " + report_name(), "BodyText", [0, left], 12 + LINE * 2)
 	head.offset_right = -left - (PHOTO.x + PAD if _photo else 0.0)
 	var post := String(_report["from"]).get_slice(", ", 1) if ", " in _report["from"] else ""
