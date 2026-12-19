@@ -34,9 +34,11 @@ const LABEL_FONT := preload("res://ui/fonts/IBMPlexMono-SemiBold.ttf")
 const LAND_COLOR := UiStyle.MAP_LAND
 const INK := UiStyle.INK
 const LABEL_FONT_SIZE := 64
-## Drop shadow of a slab on the sea, in map pixels: long, as under the noon
-## sun of a metaphysical piazza.
-const SHADOW_OFFSET := Vector2(16, 22)
+## The sun stands low in the west-northwest: degrees above the horizon, and the
+## way the shadows fall on the map.
+const SUN_HEIGHT := 24.0
+const SHADOW_DIRECTION := Vector2(0.9, 0.43)
+const EVENING_SCREEN := preload("res://shaders/evening_screen.gdshader")
 ## Outline of the selected province.
 const SELECT_COLOR := UiStyle.INK
 const SEAM_GLOW := preload("res://shaders/seam_glow.gdshader")
@@ -62,6 +64,7 @@ const CAPITAL_REGION := "Italia"
 const CAPITAL_TONE := UiStyle.MAP_CAPITAL_TONE
 ## Rome on the map, in map pixels (12.48° E, 41.9° N).
 const ROME_PX := Vector2(2193, 606)
+const CAPITOL_SCALE := 2.2
 ## Fill of the selected province, so it reads apart from its neighbours.
 const SELECTED_TONE := UiStyle.MAP_SELECTED_TONE
 const FOREIGN_TONE := UiStyle.MAP_FOREIGN_TONE
@@ -155,17 +158,17 @@ func _setup_scene():
 	environment.background_mode = Environment.BG_COLOR
 	environment.background_color = SEA_COLOR
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color(1.0, 0.99, 0.97)
-	environment.ambient_light_energy = 0.4
+	environment.ambient_light_color = UiStyle.MAP_SKY
+	environment.ambient_light_energy = 0.5
 	environment.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	var world_environment := WorldEnvironment.new()
 	world_environment.environment = environment
 	add_child(world_environment)
 
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-55, -35, 0)
-	sun.light_energy = 0.62
-	sun.light_color = Color(1.0, 0.98, 0.95)
+	sun.rotation = Vector3(-deg_to_rad(SUN_HEIGHT), atan2(-SHADOW_DIRECTION.x, -SHADOW_DIRECTION.y), 0)
+	sun.light_energy = 1.15
+	sun.light_color = UiStyle.MAP_SUN
 	# Real shadows double the light in the Compatibility renderer (Godot 4.8) and
 	# cost a lot on phones: slabs get a painted drop shadow instead.
 	sun.shadow_enabled = false
@@ -182,6 +185,22 @@ func _setup_scene():
 	ground_material.metallic_specular = 0.0
 	ground.material_override = ground_material
 	add_child(ground)
+
+	# Under the interface, over the 3D picture.
+	var screen := CanvasLayer.new()
+	screen.layer = -1
+	add_child(screen)
+	var evening := ColorRect.new()
+	evening.material = ShaderMaterial.new()
+	evening.material.shader = EVENING_SCREEN
+	evening.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	evening.set_anchors_preset(Control.PRESET_FULL_RECT)
+	screen.add_child(evening)
+
+
+## Where the shadow of a point `height` units up falls, in map pixels.
+func _shadow_offset(height: float) -> Vector2:
+	return SHADOW_DIRECTION.normalized() * height / tan(deg_to_rad(SUN_HEIGHT)) / PX
 
 
 func _build_region(region):
@@ -235,7 +254,7 @@ func _build_region(region):
 	var box := Rect2(shapes[0][0], Vector2.ZERO)
 	for shape in shapes:
 		var shadow := MeshInstance3D.new()
-		shadow.mesh = _flat(_offset(shape, SHADOW_OFFSET * (1.0 if region.playable else 0.45)), 0.002)
+		shadow.mesh = _swept(shape, _shadow_offset(height), 0.002)
 		shadow.material_override = _shadow_material()
 		shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(shadow)
@@ -486,15 +505,19 @@ func _build_capitol():
 	var temple := Node3D.new()
 	temple.name = "Capitol"
 	temple.position = Vector3(ROME_PX.x * PX, SLAB_HEIGHT, ROME_PX.y * PX)
-	temple.scale = Vector3.ONE * 1.6
+	temple.scale = Vector3.ONE * CAPITOL_SCALE
 	add_child(temple)
 
 	var stone := StandardMaterial3D.new()
 	stone.albedo_color = Color(1.2, 1.19, 1.24)
 	stone.roughness = 0.9
 	var roof := StandardMaterial3D.new()
-	roof.albedo_color = INK
-	roof.roughness = 0.8
+	roof.albedo_color = UiStyle.MAP_ROOF
+	roof.roughness = 0.9
+	# The hall behind the columns is dark, so the columns stand out.
+	var hall := StandardMaterial3D.new()
+	hall.albedo_color = INK
+	hall.roughness = 1.0
 
 	const W := 0.56
 	const D := 0.4
@@ -513,22 +536,46 @@ func _build_capitol():
 		for k in 6:
 			var x := lerpf(-W / 2 + 0.045, W / 2 - 0.045, k / 5.0)
 			_temple_part(temple, cylinder, Vector3(x, base + COLUMN / 2, row * (D / 2 - 0.045)), stone)
-	_temple_part(temple, _box(W - 0.18, COLUMN * 0.9, D - 0.2), Vector3(0, base + COLUMN * 0.45, 0), stone)
+	_temple_part(temple, _box(W - 0.18, COLUMN * 0.9, D - 0.2), Vector3(0, base + COLUMN * 0.45, 0), hall)
 	_temple_part(temple, _box(W + 0.01, 0.045, D + 0.01), Vector3(0, base + COLUMN + 0.0225, 0), stone)
 	var pediment := PrismMesh.new()
-	pediment.size = Vector3(W + 0.04, 0.12, D + 0.04)
-	_temple_part(temple, pediment, Vector3(0, base + COLUMN + 0.045 + 0.06, 0), roof)
+	pediment.size = Vector3(W + 0.04, 0.08, D + 0.04)
+	_temple_part(temple, pediment, Vector3(0, base + COLUMN + 0.045 + 0.04, 0), roof)
+
+	# Its long shadow across Italy.
+	var half := Vector2(W, D) * 0.5 * CAPITOL_SCALE / PX
+	var reach := _shadow_offset((base + COLUMN + 0.125) * CAPITOL_SCALE)
+	var corners := PackedVector2Array()
+	for corner in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		corners.append(ROME_PX + corner * half)
+		corners.append(ROME_PX + corner * half * Vector2(1.0, 0.3) + reach)
+	var outline := Geometry2D.convex_hull(corners)
+	outline.remove_at(outline.size() - 1)  # the hull repeats its first point
+	for region in _slabs:
+		if String(region.name) != CAPITAL_REGION:
+			continue
+		for shape in _slabs[region].shapes:
+			for piece in Geometry2D.intersect_polygons(outline, shape):
+				var mesh := _flat(piece, SLAB_HEIGHT + 0.001)
+				if mesh:
+					var shadow := MeshInstance3D.new()
+					shadow.mesh = mesh
+					shadow.material_override = StandardMaterial3D.new()
+					shadow.material_override.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+					shadow.material_override.cull_mode = BaseMaterial3D.CULL_DISABLED
+					shadow.material_override.albedo_color = Color(0.55, 0.47, 0.66)
+					add_child(shadow)
 
 	var ring := PackedVector2Array()
 	for k in 49:
-		ring.append(ROME_PX + Vector2.from_angle(TAU * k / 48.0) * 92.0)
+		ring.append(ROME_PX + Vector2.from_angle(TAU * k / 48.0) * 112.0)
 	var glow := MeshInstance3D.new()
 	glow.mesh = _ribbon(ring, HALO_WIDTH, SLAB_HEIGHT + 0.002, true)
 	glow.material_override = _glow_material(LIMES_COLOR, 0.7)
 	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(glow)
 
-	add_child(_make_label("Рим", ROME_PX + Vector2(0, 128), 0.0, 220.0, 64.0, INK, SLAB_HEIGHT))
+	add_child(_make_label("Рим", ROME_PX + Vector2(0, 150), 0.0, 220.0, 64.0, INK, SLAB_HEIGHT))
 
 
 func _box(x: float, y: float, z: float) -> BoxMesh:
@@ -557,17 +604,26 @@ func _shadow_material() -> StandardMaterial3D:
 	if not _shadow_mat:
 		_shadow_mat = StandardMaterial3D.new()
 		_shadow_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_shadow_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_shadow_mat.albedo_color = Color(0.06, 0.12, 0.38, 0.3)
+		# Opaque: the parts of a swept shadow overlap and must not add up.
+		_shadow_mat.albedo_color = UiStyle.MAP_SHADOW
 		_shadow_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return _shadow_mat
 
 
-func _offset(shape: PackedVector2Array, by: Vector2) -> PackedVector2Array:
-	var result := PackedVector2Array()
-	for p in shape:
-		result.append(p + by)
-	return result
+## The shadow of a slab: its outline dragged along `by`, without gaps.
+func _swept(shape: PackedVector2Array, by: Vector2, height: float) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_normal(Vector3.UP)
+	for i in Geometry2D.triangulate_polygon(shape):
+		var p := shape[i] + by
+		st.add_vertex(Vector3(p.x * PX, height, p.y * PX))
+	for i in shape.size():
+		var a := shape[i]
+		var b := shape[(i + 1) % shape.size()]
+		for p in [a, b, b + by, a, b + by, a + by]:
+			st.add_vertex(Vector3(p.x * PX, height, p.y * PX))
+	return st.commit()
 
 
 func _water_instance(mesh: Mesh) -> MeshInstance3D:

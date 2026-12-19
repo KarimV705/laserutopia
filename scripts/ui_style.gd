@@ -50,15 +50,22 @@ const BLOCK_COLORS := {
 ## *_TONE values multiply the material of a slab, so they may exceed 1.
 const MAP_OUTER_TONE := Color(0.88, 0.86, 0.93)
 const MAP_OUTER_INK := Color(0.09, 0.13, 0.42, 0.35)
-const MAP_WATER := Color(0.27, 0.56, 0.8)
-const MAP_SEA := Color(0.36, 0.63, 0.84)
+const MAP_WATER := Color(0.27, 0.64, 1.0)
+## Brighter than it looks: the warm light takes some of the blue away.
+const MAP_SEA := Color(0.37, 0.78, 1.0)
 const MAP_LAND := Color(0.84, 0.82, 0.9)
 const MAP_SEAM := Color(0.42, 0.62, 1.0)
 const MAP_LIMES := Color(1.0, 0.31, 0.6)
 const MAP_ROME_TONE := Color(1.17, 1.17, 1.2)
 const MAP_CAPITAL_TONE := Color(1.24, 1.14, 0.9)
-const MAP_SELECTED_TONE := Color(0.72, 0.86, 1.25)
-const MAP_FOREIGN_TONE := Color(1.1, 1.06, 1.18)
+const MAP_SELECTED_TONE := Color(0.5, 0.86, 1.5)
+const MAP_FOREIGN_TONE := Color(1.06, 1.0, 1.16)
+## Evening light: a low western sun, the cool sky opposite, shadows on the sea.
+const MAP_SUN := Color(1.0, 0.84, 0.66)
+const MAP_SKY := Color(0.9, 0.9, 1.0)
+const MAP_SHADOW := Color(0.18, 0.38, 0.68)
+## Temple roof of the Capitol.
+const MAP_ROOF := Color(0.95, 0.6, 0.52)
 
 # --- metrics (px at 1280×720) -----------------------------------------------
 ## Spacing steps: every gap and margin is one of these.

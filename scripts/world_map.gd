@@ -1,7 +1,6 @@
 extends Node2D
 ## Map data lives here as 2D nodes (Regions, Lands, Water); Map3D draws it in 3D.
 
-## Interface scale on touch screens, so text stays readable on a phone.
 @onready var map_3d: Map3D = $"../Map3D"
 @onready var region_panel = $UI/RegionPanel
 

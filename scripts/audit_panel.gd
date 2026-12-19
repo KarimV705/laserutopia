@@ -3,12 +3,15 @@ extends ModalPanel
 ## the official arrives — portrait, name, post and topics to talk about.
 
 const FLIP_TIME := 0.16
+## How long the bust takes to gather on the screen.
+const GATHER_TIME := 0.9
+const PORTRAIT_SHADER := preload("res://shaders/portrait.gdshader")
 
 @onready var choose_page: Control = %ChoosePage
 @onready var audience_page: Control = %AudiencePage
 @onready var officials_list: VBoxContainer = %OfficialsList
 @onready var choose_hint: Label = %ChooseHint
-@onready var portrait_letter: Label = %PortraitLetter
+@onready var portrait_image: TextureRect = %PortraitImage
 @onready var official_name: Label = %OfficialName
 @onready var official_post: Label = %OfficialPost
 @onready var topics_list: VBoxContainer = %TopicsList
@@ -20,11 +23,14 @@ var _official_buttons: Array[Button] = []
 func _ready():
 	super()
 	for official in GameState.OFFICIALS:
-		# A row of the staff register: the name on the left, the post on the right.
+		# A row of the staff register: the bust and the name on the left, the post
+		# on the right.
 		var button := Button.new()
 		button.text = official["name"]
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		button.custom_minimum_size = Vector2(0, 46)
+		button.custom_minimum_size = Vector2(0, 100)
+		button.icon = load(official["portrait"])
+		button.add_theme_constant_override("h_separation", UiStyle.SPACE_L)
 		var post := Label.new()
 		post.text = official["post"]
 		post.theme_type_variation = "RowNote"
@@ -37,6 +43,10 @@ func _ready():
 		button.pressed.connect(_summon.bind(official))
 		officials_list.add_child(button)
 		_official_buttons.append(button)
+
+	portrait_image.material = ShaderMaterial.new()
+	portrait_image.material.shader = PORTRAIT_SHADER
+	portrait_image.material.set_shader_parameter("screen_color", UiStyle.INK)
 
 	opened.connect(_show_choose_page)
 	GameState.energy_changed.connect(_update_choose_state)
@@ -60,7 +70,8 @@ func _summon(official: Dictionary):
 	if not GameState.spend_energy():
 		return
 
-	portrait_letter.text = official["name"].left(1)
+	portrait_image.texture = load(official["portrait"])
+	portrait_image.material.set_shader_parameter("gathered", 0.0)
 	official_name.text = official["name"]
 	official_post.text = official["post"]
 	answer_label.text = "%s входит и почтительно склоняет голову." % official["name"].get_slice(" ", 0)
@@ -87,3 +98,5 @@ func _flip_to_audience():
 		choose_page.visible = false
 		audience_page.visible = true)
 	tween.tween_property(card, "scale:x", fit_scale(), FLIP_TIME).set_ease(Tween.EASE_OUT)
+	tween.tween_property(portrait_image.material, "shader_parameter/gathered", 1.0, GATHER_TIME) \
+		.set_trans(Tween.TRANS_LINEAR)
