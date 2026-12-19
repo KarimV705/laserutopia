@@ -85,9 +85,6 @@ def main():
             f"owner_name = {gd_string(r['owner'])}",
             f"garrison = {gd_string(r['garrison'])}",
             "neighbours = PackedStringArray(" + ", ".join(gd_string(n) for n in r["neighbours"]) + ")",
-            f"label_angle = {label['angle']:g}",
-            f"label_width = {label['width']:g}",
-            f"label_height = {label['height']:g}",
         ]))
         # The first polygon is the mainland, the others are its islands.
         for k, local in enumerate(polygons):
@@ -124,9 +121,6 @@ def main():
             lines += [
                 f"metadata/label = {gd_string(land['name'])}",
                 f"metadata/label_position = Vector2({lb['x']:g}, {lb['y']:g})",
-                f"metadata/label_angle = {lb['angle']:g}",
-                f"metadata/label_width = {lb['width']:g}",
-                f"metadata/label_height = {lb['height']:g}",
             ]
         nodes.append("\n".join(lines))
 

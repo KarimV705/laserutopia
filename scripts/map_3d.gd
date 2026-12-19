@@ -29,17 +29,13 @@ const WATER_COLOR := UiStyle.MAP_WATER
 ## Azure sea of the design document: calm and flat, so the marble reads on it.
 const SEA_COLOR := UiStyle.MAP_SEA
 
-## Names on the map: capitals of the DOS text mode, like the whole interface.
-const LABEL_FONT := preload(UiStyle.FONT_PATH)
 const LAND_COLOR := UiStyle.MAP_LAND
 const INK := UiStyle.INK
-const LABEL_FONT_SIZE := 64
 ## Layers on top of a slab, world units above it. Thinner gaps flicker when
 ## the camera is far away.
 const ABOVE_WATER := 0.004
 const ABOVE_SHADOW := 0.006
 const ABOVE_GLOW := 0.01
-const ABOVE_LABEL := 0.014
 const CAST_SHADOW := preload("res://shaders/cast_shadow.gdshader")
 const EVENING_SCREEN := preload("res://shaders/evening_screen.gdshader")
 ## Outline of the selected province.
@@ -101,9 +97,8 @@ var _lamp_glow: ShaderMaterial
 var _landmark_stone: StandardMaterial3D
 ## Materials of the shadows cast on the ground.
 var _shadows: Array[ShaderMaterial] = []
-## Names on the map with their daytime color.
-var _labels: Array = []
-var _night_labels := false
+## The names, printed over the picture.
+var _names: MapNames
 var _since_light := 0.0
 var _capitol_shadow: Array[MeshInstance3D] = []
 var _capitol_shadow_material: ShaderMaterial
@@ -138,7 +133,8 @@ func build(regions: Array, lands: Array = [], lakes: Array = [], rivers: Array =
 	_reveal_known_lands(regions, map_rect)
 	_build_capitol()
 	_build_landmarks()
-	_apply_light(true)
+	_print_names(lands)
+	_apply_light()
 	# Start over Roman Africa.
 	var focus := Vector2.ZERO
 	var count := 0
@@ -150,7 +146,8 @@ func build(regions: Array, lands: Array = [], lakes: Array = [], rivers: Array =
 	_rig.position = Vector3(focus.x, 0, focus.y)
 	_distance = 26.0
 	_target_distance = _distance
-	_apply_camera()
+	get_viewport().size_changed.connect(_fit_view)
+	_fit_view()
 
 
 func set_selected(region):
@@ -172,7 +169,6 @@ func _setup_scene():
 	add_child(_rig)
 
 	camera = Camera3D.new()
-	camera.fov = 34.0
 	# A near plane this far out keeps the depth buffer fine enough for the thin
 	# layers on the slabs.
 	camera.near = 0.6
@@ -213,6 +209,9 @@ func _setup_scene():
 	var screen := CanvasLayer.new()
 	screen.layer = -1
 	add_child(screen)
+	_names = MapNames.new()
+	_names.camera = camera
+	screen.add_child(_names)
 	var evening := ColorRect.new()
 	evening.material = ShaderMaterial.new()
 	evening.material.shader = EVENING_SCREEN
@@ -225,8 +224,6 @@ func _setup_scene():
 # --- day and night ---------------------------------------------------------
 
 const LIGHT_STEP := 1.0 / 20.0
-## Names switch to light letters at night, the way a terminal inverts.
-const NIGHT_LABEL := Color(0.88, 0.92, 1.0)
 
 
 func _advance_time(delta: float):
@@ -237,7 +234,7 @@ func _advance_time(delta: float):
 		_apply_light()
 
 
-func _apply_light(force := false):
+func _apply_light():
 	var light := DayCycle.at(time_of_day)
 	_environment.ambient_light_color = light.sky
 	_environment.ambient_light_energy = light.sky_energy
@@ -256,11 +253,7 @@ func _apply_light(force := false):
 	_landmark_stone.albedo_color = Color(1.35, 1.35, 1.4).lerp(Color(1.7, 1.9, 2.2), light.lamps)
 	_lamp_glow.set_shader_parameter("intensity", light.lamps * 0.75)
 	_cast_capitol_shadow(light.reach)
-	if force or light.night != _night_labels:
-		_night_labels = light.night
-		for entry in _labels:
-			var color: Color = entry[1]
-			entry[0].modulate = Color(NIGHT_LABEL, color.a) if light.night else color
+	_names.night = light.night
 
 
 func _cast_shadow_material(surface: Color, lift: float) -> ShaderMaterial:
@@ -350,31 +343,8 @@ func _build_region(region):
 		for p in shape:
 			box = box.expand(p)
 
-	slab.add_child(_make_label(region.region_name, region.global_position, region.label_angle,
-			region.label_width, region.label_height, INK if region.playable or is_capital else OUTER_INK, height))
-
 	_slabs[region] = {"node": slab, "material": material, "tone": tone, "rims": rims, "shapes": shapes,
 			"box": box, "height": height}
-
-
-## A name lying flat on the map, sized to the room it has (EU-style).
-func _make_label(text: String, at: Vector2, angle: float, width: float, height: float, color: Color, top: float) -> Label3D:
-	var label := Label3D.new()
-	label.text = text.to_upper()
-	label.font = LABEL_FONT
-	label.font_size = LABEL_FONT_SIZE
-	label.outline_size = 0
-	label.modulate = color
-	label.double_sided = false
-	label.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	var text_size := LABEL_FONT.get_string_size(text.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_FONT_SIZE)
-	var pixel := minf(width / maxf(text_size.x, 1.0), height / maxf(text_size.y, 1.0)) * PX
-	label.pixel_size = clampf(pixel * 0.85, 0.0016, 0.0072)
-	label.rotation = Vector3(-PI / 2, -deg_to_rad(angle), 0)
-	label.position = Vector3(at.x * PX, top + ABOVE_LABEL, at.y * PX)
-	label.render_priority = 2
-	_labels.append([label, color])
-	return label
 
 
 ## A land around the sea: a low slab of plain stone with its name, not playable.
@@ -394,9 +364,6 @@ func _build_land(land: Polygon2D):
 	body.mesh = _extrude(shape, LAND_HEIGHT, Vector2.ZERO)
 	body.material_override = material
 	add_child(body)
-	if land.has_meta("label"):
-		add_child(_make_label(land.get_meta("label"), land.get_meta("label_position"), land.get_meta("label_angle", 0.0),
-				land.get_meta("label_width", 300.0), land.get_meta("label_height", 60.0), INK * Color(1, 1, 1, 0.45), LAND_HEIGHT))
 
 
 ## A lake, laid into the slabs it crosses so it lifts with them.
@@ -552,6 +519,9 @@ func _reveal_known_lands(regions: Array, map_rect: Rect2):
 					d = minf(d, dist[i + w - 1] + diagonal)
 			dist[i] = d
 
+	_known_distance = dist
+	_known_rect = Rect2(world_rect.position, Vector2(w, h))
+
 	var bytes := PackedByteArray()
 	bytes.resize(w * h)
 	for i in w * h:
@@ -637,8 +607,6 @@ func _build_capitol():
 	glow.material_override = _glow_material(LIMES_COLOR, 0.7)
 	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(glow)
-
-	add_child(_make_label("Рим", ROME_PX + Vector2(0, 150), 0.0, 220.0, 64.0, INK, SLAB_HEIGHT))
 
 
 ## The temple's shadow, cut at the coast of Italy: it must not hang over the sea.
@@ -860,7 +828,76 @@ func _refresh(region):
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 
+# --- names ---------------------------------------------------------------
+
+## Distance from the known lands, in cells, over an area of so many cells.
+var _known_distance := PackedFloat32Array()
+var _known_rect := Rect2()
+
+
+## Places come from MapNamePlaces, see tools/place_names.gd.
+func _print_names(lands: Array):
+	_names.add("Рим", Vector3(ROME_PX.x * PX, SLAB_HEIGHT, (ROME_PX.y + 150.0) * PX), 2.0, INK, 0)
+	for region in _slabs:
+		var capital := String(region.name) == CAPITAL_REGION
+		var near: bool = region.playable or capital
+		_print_name(region, region.region_name, region.global_position, _slabs[region].height,
+				INK if near else OUTER_INK, (1 if region.is_roman() else 2) if near else 3)
+	for land in lands:
+		if land.has_meta("label"):
+			_print_name(land, land.get_meta("label"), land.get_meta("label_position"), LAND_HEIGHT, OUTER_INK, 4)
+	_names.arrange()
+
+
+func _print_name(node: Node, text: String, at: Vector2, height: float, color: Color, rank: int):
+	var place: Array = MapNamePlaces.PLACES.get(String(node.name), [at, 200.0])
+	var world := Vector3(place[0].x * PX, height, place[0].y * PX)
+	color.a *= 1.0 - 0.75 * smoothstep(2.0, 8.0, _distance_to_known(world))
+	_names.add(text, world, place[1] * PX, color, rank)
+
+
+func _distance_to_known(at: Vector3) -> float:
+	var cell := Vector2i((Vector2(at.x, at.z) - _known_rect.position) / REVEAL_CELL)
+	if cell.x < 0 or cell.y < 0 or cell.x >= int(_known_rect.size.x) or cell.y >= int(_known_rect.size.y):
+		return REVEAL_MAX
+	return _known_distance[cell.y * int(_known_rect.size.x) + cell.x] * REVEAL_CELL
+
+
 # --- camera --------------------------------------------------------------
+
+## Vertical angle of view of a 720 pixel high screen.
+const FOV := 34.0
+## Where the camera is heading, when it makes room for a window.
+var _glide = null
+
+
+## A bigger or taller window shows more of the map, not a bigger map: the map
+## keeps its scale next to the interface.
+func _fit_view():
+	var size := get_viewport().get_visible_rect().size
+	var taller := clampf(size.y / 720.0, 0.8, 1.6)
+	camera.fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(FOV) / 2.0) * taller))
+	_apply_camera()
+
+
+## How far out the camera may go: a tall window is narrow and needs more.
+func _farthest() -> float:
+	return distance_max * (1.4 if ScreenLayout.is_tall(get_viewport().get_visible_rect().size) else 1.0)
+
+
+## Moves the map so that the province is inside `free`, a part of the screen.
+func bring_into(region, free: Rect2):
+	var at: Vector2 = region.global_position * PX
+	var ground := Vector3(at.x, SLAB_HEIGHT, at.y)
+	var now := camera.unproject_position(ground)
+	var room := free.grow_individual(-minf(60, free.size.x / 2), -minf(40, free.size.y / 2),
+			-minf(60, free.size.x / 2), -minf(40, free.size.y / 2))
+	if room.has_point(now):
+		return
+	var hit = _ground_at(now.clamp(room.position, room.end), SLAB_HEIGHT)
+	if hit != null:
+		_glide = _within_bounds(_rig.position + ground - hit)
+
 
 func _process(delta: float):
 	if not _rig:
@@ -880,6 +917,14 @@ func _process(delta: float):
 		var speed := keyboard_pan_speed * _distance * delta
 		_rig.position += Vector3(pan.x, 0, pan.y).normalized() * speed
 
+	if pan != Vector2.ZERO:
+		_glide = null
+	if _glide != null:
+		_rig.position = _rig.position.lerp(_glide, minf(1.0, delta * 10.0))
+		if _rig.position.distance_to(_glide) < 0.02:
+			_glide = null
+		_apply_camera()
+
 	if not is_equal_approx(_distance, _target_distance) or pan != Vector2.ZERO:
 		_distance = lerpf(_distance, _target_distance, minf(1.0, delta * 12.0))
 		if absf(_distance - _target_distance) < 0.001:
@@ -887,14 +932,18 @@ func _process(delta: float):
 		_apply_camera()
 
 
+func _within_bounds(at: Vector3) -> Vector3:
+	var area := _bounds.grow(2.0)
+	return Vector3(clampf(at.x, area.position.x, area.end.x), at.y, clampf(at.z, area.position.y, area.end.y))
+
+
 func _apply_camera():
-	var margin := 2.0
-	_rig.position.x = clampf(_rig.position.x, _bounds.position.x - margin, _bounds.end.x + margin)
-	_rig.position.z = clampf(_rig.position.z, _bounds.position.y - margin, _bounds.end.y + margin)
-	var t := inverse_lerp(distance_min, distance_max, _distance)
+	_rig.position = _within_bounds(_rig.position)
+	var t := clampf(inverse_lerp(distance_min, distance_max, _distance), 0.0, 1.0)
 	var tilt := deg_to_rad(lerpf(tilt_near, tilt_far, t))
 	camera.position = _rig.position + Vector3(0, sin(tilt), cos(tilt)) * _distance
 	camera.look_at(_rig.position, Vector3.UP)
+	_names.queue_redraw()
 
 
 func _ground_at(screen_position: Vector2, height := 0.0):
@@ -926,7 +975,7 @@ func _region_at(screen_position: Vector2):
 
 
 func _zoom(factor: float):
-	_target_distance = clampf(_target_distance * factor, distance_min, distance_max)
+	_target_distance = clampf(_target_distance * factor, distance_min, _farthest())
 
 
 # --- input ---------------------------------------------------------------
@@ -961,7 +1010,7 @@ func _unhandled_input(event):
 		if _touches.size() >= 2 and _pinch_start_span > 0.0:
 			var span := _touch_span()
 			if span > 0.0:
-				_target_distance = clampf(_pinch_start_distance * _pinch_start_span / span, distance_min, distance_max)
+				_target_distance = clampf(_pinch_start_distance * _pinch_start_span / span, distance_min, _farthest())
 		return
 
 	if event is InputEventMagnifyGesture:
@@ -982,6 +1031,7 @@ func _unhandled_input(event):
 					_zoom(1.0 / 0.88)
 			MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE:
 				if event.pressed:
+					_glide = null
 					_pressing = true
 					_dragging = false
 					_press_position = event.position

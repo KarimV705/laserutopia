@@ -21,6 +21,9 @@ func _ready():
 	var close_button := card.get_node_or_null("%CloseButton")
 	if close_button:
 		close_button.pressed.connect(close)
+	get_viewport().size_changed.connect(func():
+		if visible:
+			_fit())
 
 
 func _unhandled_input(event):
@@ -39,21 +42,31 @@ func open():
 	_stop_zoom()
 	_origin = WinZoom.origin_for(self)
 	visible = true
-	card.pivot_offset = card.size / 2
-	card.scale = Vector2.ONE * fit_scale()
+	_fit()
 	card.visible = false
 	_set_blocker(true)
 	opened.emit()
 	_zoom = WinZoom.play(self, _origin, WinZoom.rect_of(card), func(): card.visible = true)
 
 
-## Scale that fits the card on small screens (phones); 1 when it fits.
-func fit_scale() -> float:
-	var room := get_viewport_rect().size - Vector2(24, 24)
-	var size := card.size
-	if size.x <= 0.0 or size.y <= 0.0:
-		return 1.0
-	return minf(1.0, minf(room.x / size.x, room.y / size.y))
+## Places the contents of the card for a wide or a tall window; `room` is the
+## largest card that fits. Panels override it and call set_card_size().
+func arrange(_tall: bool, _room: Vector2):
+	pass
+
+
+func set_card_size(value: Vector2):
+	var half := (value / 2).floor()
+	ScreenLayout.put(card, [0.5, -half.x], [0.5, -half.y], [0.5, half.x], [0.5, half.y])
+
+
+func _fit():
+	var screen := get_viewport_rect().size
+	var room := screen - Vector2(24, 24)
+	arrange(ScreenLayout.is_tall(screen), room)
+	# Only windows below the least size of the layout come to this.
+	card.pivot_offset = card.size / 2
+	card.scale = Vector2.ONE * minf(1.0, minf(room.x / card.size.x, room.y / card.size.y))
 
 
 func close():

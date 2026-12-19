@@ -19,6 +19,7 @@ const PORTRAIT_SHADER := preload("res://shaders/portrait.gdshader")
 @onready var answer_label: Label = %AnswerLabel
 
 var _official_buttons: Array[Button] = []
+var _posts: Array[Label] = []
 var _typing: Tween
 
 
@@ -40,8 +41,8 @@ func _ready():
 		post.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		post.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		post.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		post.offset_right = -14
 		button.add_child(post)
+		_posts.append(post)
 		button.pressed.connect(_summon.bind(official))
 		officials_list.add_child(button)
 		_official_buttons.append(button)
@@ -54,10 +55,33 @@ func _ready():
 	GameState.energy_changed.connect(_update_choose_state)
 
 
+func arrange(tall: bool, room: Vector2):
+	set_card_size(Vector2(minf(room.x, 560), 540) if tall else Vector2(680, 500))
+	ScreenLayout.put($Card/ChoosePage/Subtitle, [0, 24], [0, 44], [1, -24], [0, 72])
+	ScreenLayout.put(officials_list, [0, 24], [0, 92], [1, -24], [0, 420])
+	ScreenLayout.put(choose_hint, [0, 3], [1, -41], [1, -3], [1, -3])
+	for i in _posts.size():
+		# The post stands at the right end of the row, or under the name.
+		var official: Dictionary = GameState.OFFICIALS[i]
+		var button := _official_buttons[i]
+		button.text = official["name"] + ("\n " if tall else "")
+		var left := 14.0 + button.icon.get_width() + UiStyle.SPACE_L
+		_posts[i].horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if tall else HORIZONTAL_ALIGNMENT_RIGHT
+		ScreenLayout.put(_posts[i], [0, left if tall else 0.0], [0.5, 2] if tall else [0, 0], [1, -14], [0.5, 22] if tall else [1, 0])
+
+	# In a tall window the name takes two lines and the answer goes under the bust.
+	ScreenLayout.put(official_name, [0, 194], [0, 46], [1, -24], [0, 118 if tall else 86])
+	official_name.autowrap_mode = TextServer.AUTOWRAP_WORD if tall else TextServer.AUTOWRAP_OFF
+	ScreenLayout.put(official_post, [0, 194], [0, 124 if tall else 92], [1, -20], [0, 168 if tall else 114])
+	official_post.autowrap_mode = TextServer.AUTOWRAP_WORD if tall else TextServer.AUTOWRAP_OFF
+	ScreenLayout.put(answer_label, [0, 24 if tall else 194], [0, 232 if tall else 130], [1, -24], [0, 328 if tall else 226])
+	ScreenLayout.put($Card/AudiencePage/TopicsCaption, [0, 24], [0, 344 if tall else 244], [1, -24], [0, 366 if tall else 266])
+	ScreenLayout.put(topics_list, [0, 24], [0, 372 if tall else 274], [1, -24], [1, -20])
+
+
 func _show_choose_page():
 	choose_page.visible = true
 	audience_page.visible = false
-	card.scale = Vector2.ONE * fit_scale()
 	_update_choose_state()
 
 
@@ -79,6 +103,7 @@ func _summon(official: Dictionary):
 	_say("%s входит и почтительно склоняет голову." % official["name"].get_slice(" ", 0))
 
 	for child in topics_list.get_children():
+		topics_list.remove_child(child)
 		child.queue_free()
 	for topic in official["topics"]:
 		var button := Button.new()

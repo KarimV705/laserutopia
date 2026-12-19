@@ -18,6 +18,27 @@ var _origin := Rect2()
 func _ready():
 	visible = false
 	%CloseButton.pressed.connect(hide_card)
+	get_viewport().size_changed.connect(_arrange)
+	_arrange()
+
+
+const HEIGHT := 274.0
+
+
+## Wide: in the right corner. Tall: right above the console.
+func _arrange():
+	if ScreenLayout.is_tall(get_viewport_rect().size):
+		ScreenLayout.put(self, [0, 12], [1, -ScreenLayout.CONSOLE_TALL - HEIGHT], [1, -12], [1, -ScreenLayout.CONSOLE_TALL])
+	else:
+		ScreenLayout.put(self, [1, -316], [0, 16], [1, -16], [0, 16 + HEIGHT])
+
+
+## The part of the map no window covers while the card is open.
+func free_map() -> Rect2:
+	var screen := get_viewport_rect().size
+	if ScreenLayout.is_tall(screen):
+		return Rect2(0, 140, screen.x, screen.y - 140 - HEIGHT - ScreenLayout.CONSOLE_TALL)
+	return Rect2(0, 50, screen.x - 328, screen.y - 50 - ScreenLayout.CONSOLE_WIDE)
 
 
 ## from: the clicked province on the screen. An open card keeps the old

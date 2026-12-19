@@ -16,6 +16,8 @@ var current := 0
 
 
 func _ready():
+	get_viewport().size_changed.connect(_arrange)
+	_arrange()
 	tracks = _find_tracks()
 	play_button.pressed.connect(toggle_play)
 	prev_button.pressed.connect(step.bind(-1))
@@ -32,6 +34,17 @@ func _ready():
 	else:
 		track_label.text = "нет записей"
 		track_label.tooltip_text = "Положите музыку (.ogg, .mp3, .wav) в папку audio/music"
+
+
+## Wide: a small window in the corner. Tall: a bar under the date.
+func _arrange():
+	var tall := ScreenLayout.is_tall(get_viewport_rect().size)
+	if tall:
+		ScreenLayout.put(self, [0, 12], [0, 52], [1, -12], [0, 130])
+	else:
+		ScreenLayout.put(self, [0, 16], [0, 16], [0, 316], [0, 132])
+	ScreenLayout.put(track_label, [0, 12], [0, 39 if tall else 40], [0.5 if tall else 1.0, -4 if tall else -12], [0, 67 if tall else 68])
+	ScreenLayout.put($Controls, [0.5 if tall else 0.0, 4 if tall else 12], [0, 39 if tall else 76], [1, -12], [0, 67 if tall else 104])
 
 
 func _find_tracks() -> Array[String]:

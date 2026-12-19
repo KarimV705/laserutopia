@@ -3,16 +3,18 @@ extends ModalPanel
 ## and it goes to the back: the reports loop. As in Windows 95, only a frame
 ## follows the pointer while a window is dragged.
 
-const CARD_SIZE := Vector2(440, 360)
 const VISIBLE_CARDS := 3
 const SWIPE_DISTANCE := 110.0
 ## Each window behind shows its title bar above the one in front.
 const CASCADE := Vector2(-18, -25)
 const FRONT := Vector2(58, 50)
+const FRONT_TALL := Vector2(40, 50)
 
 @onready var stack: Control = %Stack
 @onready var counter: Label = %Counter
 
+var _card_size := Vector2(440, 360)
+var _front := FRONT
 var _order: Array[int] = []
 var _cards: Array[Panel] = []
 var _dragging := false
@@ -27,8 +29,18 @@ func _ready():
 	%NextButton.pressed.connect(swipe.bind(1))
 	%AcceptButton.pressed.connect(close)
 	GameState.reports_changed.connect(_reset_order)
-	opened.connect(_rebuild)
 	_reset_order()
+
+
+func arrange(tall: bool, room: Vector2):
+	var width := minf(room.x, 520.0)
+	set_card_size(Vector2(width, 540))
+	_front = FRONT_TALL if tall else FRONT
+	_card_size = Vector2(minf(440, width - _front.x - UiStyle.WINDOW_SHADOW.x), 360)
+	stack.size = Vector2(width, 410)
+	ScreenLayout.put($Card/Nav, [0.5, -150], [0, 426], [0.5, 150], [0, 466])
+	ScreenLayout.put(%AcceptButton, [0.5, -110], [0, 482], [0.5, 110], [0, 530])
+	_rebuild()
 
 
 func _reset_order():
@@ -62,8 +74,8 @@ func _rebuild():
 
 
 func _place(card_node: Control, depth: int):
-	card_node.size = CARD_SIZE
-	card_node.position = FRONT + CASCADE * depth
+	card_node.size = _card_size
+	card_node.position = _front + CASCADE * depth
 
 
 func _make_card(index: int, front: bool) -> Panel:

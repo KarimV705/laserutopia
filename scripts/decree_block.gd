@@ -19,7 +19,8 @@ static func create(block_kind: String, block_text: String) -> DecreeBlock:
 
 func _ready():
 	theme_type_variation = "Block_" + kind
-	custom_minimum_size = Vector2(138, UiStyle.KEY_HEIGHT)
+	custom_minimum_size = Vector2(130, UiStyle.KEY_HEIGHT)
+	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mouse_default_cursor_shape = Control.CURSOR_DRAG
 	tooltip_text = "Перетащите в поле указа или нажмите"
 

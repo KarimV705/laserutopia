@@ -21,9 +21,37 @@ func _ready():
 	%NextTurnButton.pressed.connect(_on_next_turn_pressed)
 
 	_build_resources()
+	get_viewport().size_changed.connect(_arrange)
+	_arrange()
 	GameState.energy_changed.connect(update_display)
 	GameState.reports_changed.connect(update_display)
 	update_display()
+
+
+## Wide: the strip between the two big keys. Tall: tabs, strip, energy and the
+## big keys under one another, across the whole width.
+func _arrange():
+	var tall := ScreenLayout.is_tall(get_viewport_rect().size)
+	offset_top = -ScreenLayout.CONSOLE_TALL if tall else -ScreenLayout.CONSOLE_WIDE
+	# Tall: one solid plate, or scraps of the map show between its rows.
+	theme_type_variation = &"Console" if tall else &"Well"
+	mouse_filter = MOUSE_FILTER_STOP if tall else MOUSE_FILTER_IGNORE
+	if tall:
+		ScreenLayout.put($Tabs, [0, 14], [0, 12], [1, -14], [0, 60])
+		ScreenLayout.put($Strip, [0, 12], [0, 60], [1, -12], [0, 152])
+		ScreenLayout.put(%AuditButton, [0, 12], [0, 160], [0, 172], [0, 224])
+		ScreenLayout.put(%NextTurnButton, [0, 180], [0, 160], [1, -12], [0, 224])
+	else:
+		ScreenLayout.put($Tabs, [0, 206], [0, 12], [1, -222], [0, 52])
+		ScreenLayout.put($Strip, [0, 204], [0, 52], [1, -220], [0, 108])
+		ScreenLayout.put(%AuditButton, [0, 12], [0, 12], [0, 196], [0, 108])
+		ScreenLayout.put(%NextTurnButton, [1, -208], [0, 12], [1, -12], [0, 108])
+	%NextTurnButton.text = "Завершить ход" if tall else "Завершить\nход"
+	$Strip/Row.vertical = tall
+	$Strip/Row.add_theme_constant_override("separation", 2 if tall else 8)
+	$Strip/Row/RuleRight.visible = not tall
+	$Strip/Row/RuleBelow.visible = tall
+	resources_row.size_flags_vertical = SIZE_EXPAND_FILL
 
 
 func _build_resources():

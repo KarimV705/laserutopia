@@ -6,6 +6,8 @@ extends Node2D
 
 
 func _ready():
+	if get_viewport() is Window:
+		ScreenLayout.follow(get_window())
 	var regions := $Regions.get_children().filter(func(node): return node is Region)
 	map_3d.build(regions, $Lands.get_children(), $Water/Lakes.get_children(), $Water/Rivers.get_children(),
 			$Borders.get_children(), $Borders.get_meta("map_rect", Rect2()))
@@ -14,39 +16,22 @@ func _ready():
 	map_3d.region_clicked.connect(_on_region_selected)
 	region_panel.dismissed.connect(_clear_selection)
 	GameState.regions = regions
-	_setup_touch_screen()
+	get_viewport().size_changed.connect(_arrange)
+	_arrange()
 
 
-## Phones get the same interface as computers (one layout at 1280×720, scaled
-## to the screen), and a request to turn the phone when it is held upright.
-func _setup_touch_screen():
-	if not DisplayServer.is_touchscreen_available():
-		return
-	var layer := CanvasLayer.new()
-	layer.layer = 100
-	add_child(layer)
-	var veil := ColorRect.new()
-	veil.color = UiStyle.FACE
-	veil.set_anchors_preset(Control.PRESET_FULL_RECT)
-	layer.add_child(veil)
-	var label := Label.new()
-	label.text = "Поверните устройство\nгоризонтально"
-	label.theme = preload("res://ui/roman_theme.tres")
-	label.theme_type_variation = &"TitleLabel"
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.set_anchors_preset(Control.PRESET_FULL_RECT)
-	veil.add_child(label)
-	var update := func():
-		var size := get_viewport().get_visible_rect().size
-		layer.visible = size.y > size.x
-	get_viewport().size_changed.connect(update)
-	update.call()
+## The date: a chip in the middle, or a line across the top of a tall window.
+func _arrange():
+	if ScreenLayout.is_tall(get_viewport_rect().size):
+		ScreenLayout.put($UI/Clock, [0, 12], [0, 12], [1, -12], [0, 44])
+	else:
+		ScreenLayout.put($UI/Clock, [0.5, -150], [0, 16], [0.5, 150], [0, 44])
 
 
 func _on_region_selected(region: Region):
 	region_panel.show_region(region, map_3d.screen_rect(region))
 	map_3d.set_selected(region)
+	map_3d.bring_into(region, region_panel.free_map())
 
 
 func _clear_selection():

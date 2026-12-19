@@ -15,7 +15,8 @@ var _block: DecreeBlock
 
 func _ready():
 	theme_type_variation = "DecreeSlot"
-	custom_minimum_size = Vector2(190, 56)
+	custom_minimum_size = Vector2(136, 56)
+	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
 	_number_label = Label.new()

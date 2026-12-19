@@ -99,20 +99,17 @@ alignment = 1
 
 [node name="Slot1" type="Panel" parent="Card/Slots"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(190, 56)
 layout_mode = 2
 script = ExtResource("3_slot")
 
 [node name="Slot2" type="Panel" parent="Card/Slots"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(190, 56)
 layout_mode = 2
 script = ExtResource("3_slot")
 number = 2
 
 [node name="Slot3" type="Panel" parent="Card/Slots"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(190, 56)
 layout_mode = 2
 script = ExtResource("3_slot")
 number = 3
@@ -140,7 +137,7 @@ horizontal_alignment = 1
 vertical_alignment = 1
 text_overrun_behavior = 3
 
-[node name="Columns" type="HBoxContainer" parent="Card"]
+[node name="Columns" type="BoxContainer" parent="Card"]
 layout_mode = 0
 offset_left = 48.0
 offset_top = 210.0
@@ -159,10 +156,11 @@ theme_type_variation = &"HeaderLabel"
 text = "Кто"
 horizontal_alignment = 1
 
-[node name="SubjectBlocks" type="VBoxContainer" parent="Card/Columns/Subject"]
+[node name="SubjectBlocks" type="GridContainer" parent="Card/Columns/Subject"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
 
 [node name="Action" type="VBoxContainer" parent="Card/Columns"]
 layout_mode = 2
@@ -174,10 +172,11 @@ theme_type_variation = &"HeaderLabel"
 text = "Что"
 horizontal_alignment = 1
 
-[node name="ActionBlocks" type="VBoxContainer" parent="Card/Columns/Action"]
+[node name="ActionBlocks" type="GridContainer" parent="Card/Columns/Action"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
 
 [node name="Target" type="VBoxContainer" parent="Card/Columns"]
 layout_mode = 2
