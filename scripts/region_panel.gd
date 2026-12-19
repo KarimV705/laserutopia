@@ -1,12 +1,8 @@
 extends Panel
-## Province card: slides in from the right edge when a province is clicked and
-## shows what is going on in that province (not the empire-wide totals).
-## Picking another province swaps the card out and back in.
+## Province card: a window that jumps out of the clicked province and shows what
+## is going on in it (not the empire-wide totals).
 
 signal dismissed
-
-const SLIDE_TIME := 0.25
-const SWAP_TIME := 0.16
 
 @onready var region_name: Label = %RegionName
 @onready var owner_label: Label = %OwnerLabel
@@ -15,41 +11,29 @@ const SWAP_TIME := 0.16
 @onready var loyalty_label: Label = %LoyaltyLabel
 @onready var loyalty_meter: ProgressBar = %LoyaltyMeter
 
-var _tween: Tween
-var _rest_left := 0.0
-var _rest_right := 0.0
+var _zoom: WinZoom
+var _origin := Rect2()
 
 
 func _ready():
-	_rest_left = offset_left
-	_rest_right = offset_right
 	visible = false
 	%CloseButton.pressed.connect(hide_card)
 
 
-func show_region(region):
-	if not visible:
+## from: the clicked province on the screen. An open card keeps the old
+## province until the frame arrives, so the change is seen.
+func show_region(region, from := Rect2()):
+	_stop_zoom()
+	_origin = from if from.has_area() else WinZoom.origin_for(self)
+	_zoom = WinZoom.play(get_parent(), _origin, WinZoom.rect_of(self), func():
 		_fill(region)
-		visible = true
-		_slide(true)
-		return
-	# Another province while the card is open: the card slides out with the
-	# old one and comes back with the new, so the change is seen.
-	if _tween:
-		_tween.kill()
-	var width := _rest_right - _rest_left
-	_tween = create_tween().set_trans(Tween.TRANS_CUBIC)
-	_tween.set_ease(Tween.EASE_IN).set_parallel()
-	_tween.tween_property(self, "offset_left", _rest_left + width + 40, SWAP_TIME)
-	_tween.tween_property(self, "offset_right", _rest_right + width + 40, SWAP_TIME)
-	_tween.chain().tween_callback(_fill.bind(region))
-	_tween.chain().set_ease(Tween.EASE_OUT)
-	_tween.tween_property(self, "offset_left", _rest_left, SWAP_TIME)
-	_tween.parallel().tween_property(self, "offset_right", _rest_right, SWAP_TIME)
+		visible = true)
 
 
 func _fill(region):
 	region_name.text = region.region_name
+	var fits: bool = region.region_name.length() * UiStyle.TEXT_BIG / 2 <= region_name.size.x
+	region_name.add_theme_font_size_override("font_size", UiStyle.TEXT_BIG if fits else UiStyle.TEXT)
 	owner_label.text = region.owner_name
 	garrison_label.text = region.garrison if region.garrison != "" else "нет"
 	population_label.text = group_thousands(region.population)
@@ -58,27 +42,17 @@ func _fill(region):
 
 
 func hide_card():
+	_stop_zoom()
 	if visible:
-		_slide(false)
-		dismissed.emit()
+		visible = false
+		_zoom = WinZoom.play(get_parent(), WinZoom.rect_of(self), _origin)
+	dismissed.emit()
 
 
-func _slide(showing: bool):
-	if _tween:
-		_tween.kill()
-	var width := _rest_right - _rest_left
-	_tween = create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC)
-	if showing:
-		offset_left = _rest_left + width + 40
-		offset_right = _rest_right + width + 40
-		_tween.set_ease(Tween.EASE_OUT)
-		_tween.tween_property(self, "offset_left", _rest_left, SLIDE_TIME)
-		_tween.tween_property(self, "offset_right", _rest_right, SLIDE_TIME)
-	else:
-		_tween.set_ease(Tween.EASE_IN)
-		_tween.tween_property(self, "offset_left", _rest_left + width + 40, SLIDE_TIME)
-		_tween.tween_property(self, "offset_right", _rest_right + width + 40, SLIDE_TIME)
-		_tween.chain().tween_callback(func(): visible = false)
+func _stop_zoom():
+	if is_instance_valid(_zoom):
+		_zoom.queue_free()
+	_zoom = null
 
 
 static func group_thousands(value: int) -> String:

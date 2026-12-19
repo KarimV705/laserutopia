@@ -1,8 +1,9 @@
 extends ModalPanel
-## Audit: pick an official to summon (costs one energy), the card flips over and
-## the official arrives — portrait, name, post and topics to talk about.
+## Audit: pick an official to summon (costs one energy), the window turns
+## to the audience: portrait, name, post and topics to talk about.
 
-const FLIP_TIME := 0.16
+## Speed of the answers typed on the screen, characters per second.
+const TYPE_SPEED := 70.0
 ## How long the bust takes to gather on the screen.
 const GATHER_TIME := 0.9
 const PORTRAIT_SHADER := preload("res://shaders/portrait.gdshader")
@@ -18,6 +19,7 @@ const PORTRAIT_SHADER := preload("res://shaders/portrait.gdshader")
 @onready var answer_label: Label = %AnswerLabel
 
 var _official_buttons: Array[Button] = []
+var _typing: Tween
 
 
 func _ready():
@@ -63,7 +65,7 @@ func _update_choose_state():
 	var has_energy := GameState.energy > 0
 	for button in _official_buttons:
 		button.disabled = not has_energy
-	choose_hint.text = "Вызов на аудит стоит 1 энергию ■" if has_energy else "Энергия на этот ход исчерпана"
+	choose_hint.text = "> Вызов на аудит стоит 1 энергию ■" if has_energy else "> Энергия на этот ход исчерпана"
 
 
 func _summon(official: Dictionary):
@@ -74,7 +76,7 @@ func _summon(official: Dictionary):
 	portrait_image.material.set_shader_parameter("gathered", 0.0)
 	official_name.text = official["name"]
 	official_post.text = official["post"]
-	answer_label.text = "%s входит и почтительно склоняет голову." % official["name"].get_slice(" ", 0)
+	_say("%s входит и почтительно склоняет голову." % official["name"].get_slice(" ", 0))
 
 	for child in topics_list.get_children():
 		child.queue_free()
@@ -83,20 +85,19 @@ func _summon(official: Dictionary):
 		button.text = topic["q"]
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		button.custom_minimum_size = Vector2(0, 40)
-		button.pressed.connect(func(): answer_label.text = "— " + topic["a"])
+		button.pressed.connect(func(): _say("— " + topic["a"]))
 		topics_list.add_child(button)
 
-	_flip_to_audience()
+	choose_page.visible = false
+	audience_page.visible = true
+	create_tween().tween_property(portrait_image.material, "shader_parameter/gathered", 1.0, GATHER_TIME)
 
 
-# The card turns over: squeeze horizontally, swap pages, open back up.
-func _flip_to_audience():
-	card.pivot_offset = card.size / 2
-	var tween := create_tween().set_trans(Tween.TRANS_SINE)
-	tween.tween_property(card, "scale:x", 0.0, FLIP_TIME).set_ease(Tween.EASE_IN)
-	tween.tween_callback(func():
-		choose_page.visible = false
-		audience_page.visible = true)
-	tween.tween_property(card, "scale:x", fit_scale(), FLIP_TIME).set_ease(Tween.EASE_OUT)
-	tween.tween_property(portrait_image.material, "shader_parameter/gathered", 1.0, GATHER_TIME) \
-		.set_trans(Tween.TRANS_LINEAR)
+## Types the line out, character by character.
+func _say(line: String):
+	if _typing:
+		_typing.kill()
+	answer_label.text = line
+	answer_label.visible_characters = 0
+	_typing = create_tween()
+	_typing.tween_property(answer_label, "visible_characters", line.length(), line.length() / TYPE_SPEED)

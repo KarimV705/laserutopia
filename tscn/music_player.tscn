@@ -55,7 +55,7 @@ custom_minimum_size = Vector2(28, 28)
 layout_mode = 2
 tooltip_text = "Предыдущий трек"
 theme_type_variation = &"IconButton"
-text = "⏮"
+text = "◄◄"
 
 [node name="PlayButton" type="Button" parent="Controls"]
 unique_name_in_owner = true
@@ -63,7 +63,7 @@ custom_minimum_size = Vector2(28, 28)
 layout_mode = 2
 tooltip_text = "Играть / пауза"
 theme_type_variation = &"IconButton"
-text = "▶"
+text = "►"
 
 [node name="NextButton" type="Button" parent="Controls"]
 unique_name_in_owner = true
@@ -71,7 +71,7 @@ custom_minimum_size = Vector2(28, 28)
 layout_mode = 2
 tooltip_text = "Следующий трек"
 theme_type_variation = &"IconButton"
-text = "⏭"
+text = "►►"
 
 [node name="Gap" type="Control" parent="Controls"]
 custom_minimum_size = Vector2(6, 0)

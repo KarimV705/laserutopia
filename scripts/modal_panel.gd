@@ -1,19 +1,18 @@
 class_name ModalPanel
 extends Control
-## Full-screen modal window: a dark veil and a card that slides up and fades in.
+## Full-screen modal window: a veil and a card that opens the way Windows 95
+## opened windows, with a frame jumping out of the pressed key (WinZoom).
 ## While it is open the Blocker is shown, so the map ignores input.
 ## Closes with the card's CloseButton or Esc.
 
 signal opened
 signal closed
 
-const SLIDE := 48.0
-const DURATION := 0.28
-
 @export var card_path: NodePath = ^"Card"
 
 var card: Control
-var _tween: Tween
+var _zoom: WinZoom
+var _origin := Rect2()
 
 
 func _ready():
@@ -37,12 +36,15 @@ func is_open() -> bool:
 func open():
 	if visible:
 		return
+	_stop_zoom()
+	_origin = WinZoom.origin_for(self)
 	visible = true
 	card.pivot_offset = card.size / 2
 	card.scale = Vector2.ONE * fit_scale()
+	card.visible = false
 	_set_blocker(true)
-	_animate(true)
 	opened.emit()
+	_zoom = WinZoom.play(self, _origin, WinZoom.rect_of(card), func(): card.visible = true)
 
 
 ## Scale that fits the card on small screens (phones); 1 when it fits.
@@ -57,38 +59,18 @@ func fit_scale() -> float:
 func close():
 	if not visible:
 		return
+	_stop_zoom()
+	visible = false
 	_set_blocker(false)
-	_animate(false)
+	# This panel is hidden now, so the frame is drawn by its parent.
+	_zoom = WinZoom.play(get_parent(), WinZoom.rect_of(card), _origin)
 	closed.emit()
 
 
-func _animate(showing: bool):
-	if _tween:
-		_tween.kill()
-	_tween = create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-
-	# The card is anchored to the screen centre; slide it through its vertical offsets.
-	var rest_top := card.get_meta("rest_top", card.offset_top) as float
-	var rest_bottom := card.get_meta("rest_bottom", card.offset_bottom) as float
-	card.set_meta("rest_top", rest_top)
-	card.set_meta("rest_bottom", rest_bottom)
-
-	if showing:
-		modulate.a = 0.0
-		card.offset_top = rest_top + SLIDE
-		card.offset_bottom = rest_bottom + SLIDE
-		_tween.tween_property(self, "modulate:a", 1.0, DURATION)
-		_tween.tween_property(card, "offset_top", rest_top, DURATION)
-		_tween.tween_property(card, "offset_bottom", rest_bottom, DURATION)
-	else:
-		_tween.set_ease(Tween.EASE_IN)
-		_tween.tween_property(self, "modulate:a", 0.0, DURATION * 0.7)
-		_tween.tween_property(card, "offset_top", rest_top + SLIDE, DURATION * 0.7)
-		_tween.tween_property(card, "offset_bottom", rest_bottom + SLIDE, DURATION * 0.7)
-		_tween.chain().tween_callback(func():
-			visible = false
-			card.offset_top = rest_top
-			card.offset_bottom = rest_bottom)
+func _stop_zoom():
+	if is_instance_valid(_zoom):
+		_zoom.queue_free()
+	_zoom = null
 
 
 func _set_blocker(value: bool):

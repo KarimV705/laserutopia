@@ -18,7 +18,7 @@ const CLOSE_SIZE := Vector2(22, 20)
 		title = value
 		queue_redraw()
 ## Glyph at the left end of the title bar.
-@export var icon := "☩":
+@export var icon := "■":
 	set(value):
 		icon = value
 		queue_redraw()

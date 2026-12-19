@@ -11,12 +11,12 @@ const MONTHS_GENITIVE := [
 
 ## Empire-wide resources shown in the bottom bar (aggregated over all provinces).
 const RESOURCES := [
-	{"id": "treasury", "name": "Казна", "icon": "⛁"},
-	{"id": "legions", "name": "Легионеры", "icon": "⚔"},
-	{"id": "food", "name": "Продовольствие", "icon": "⚱"},
-	{"id": "production", "name": "Производство", "icon": "⚒"},
-	{"id": "power", "name": "Энергия", "icon": "⚡"},
-	{"id": "support", "name": "Поддержка населения", "icon": "☺"},
+	{"id": "treasury", "name": "Казна"},
+	{"id": "legions", "name": "Легионеры"},
+	{"id": "food", "name": "Продовольствие"},
+	{"id": "production", "name": "Производство"},
+	{"id": "power", "name": "Энергия"},
+	{"id": "support", "name": "Поддержка населения"},
 ]
 
 ## Officials Caesar can summon for an audit.

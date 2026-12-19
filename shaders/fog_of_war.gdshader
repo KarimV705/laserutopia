@@ -16,6 +16,8 @@ uniform vec4 dusk_color : source_color = vec4(0.88, 0.78, 0.9, 1.0);
 uniform vec4 grout_color : source_color = vec4(0.62, 0.6, 0.66, 1.0);
 uniform float fog_start = 1.0;  // distance from the known lands where the fog begins
 uniform float fog_end = 7.5;    // ... and where it is thick
+// Light of the time of day on flat ground.
+uniform vec4 light : source_color = vec4(0.95, 0.95, 0.95, 1.0);
 uniform float tessera = 0.34;   // size of a tile, world units
 
 varying vec3 world_pos;
@@ -91,6 +93,6 @@ void fragment() {
 	float grout = smoothstep(0.015, 0.06, tile.z);
 	color = mix(grout_color.rgb, color, mix(0.35, 1.0, grout));
 
-	ALBEDO = color;
+	ALBEDO = color * min(light.rgb * 1.08, vec3(1.0));
 	ALPHA = laid * mix(0.5, 0.97, fog);
 }

@@ -50,7 +50,7 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("win_frame")
 title = "Указ"
-icon = "✎"
+icon = "¶"
 
 [node name="CloseButton" type="Button" parent="Card"]
 unique_name_in_owner = true
@@ -65,7 +65,7 @@ offset_bottom = 56.0
 grow_horizontal = 0
 tooltip_text = "Закрыть"
 theme_type_variation = &"IconButton"
-text = "✕"
+text = "×"
 
 [node name="Title" type="Label" parent="Card"]
 layout_mode = 0

@@ -1,11 +1,14 @@
 extends ModalPanel
-## Reports as a stack of news cards. Swipe the top card left or right (or use
-## the arrows) and it goes to the bottom of the stack: the reports loop.
+## Reports as a cascade of windows. Drag the front one aside (or use the arrows)
+## and it goes to the back: the reports loop. As in Windows 95, only a frame
+## follows the pointer while a window is dragged.
 
 const CARD_SIZE := Vector2(440, 360)
 const VISIBLE_CARDS := 3
 const SWIPE_DISTANCE := 110.0
-const FLY_TIME := 0.25
+## Each window behind shows its title bar above the one in front.
+const CASCADE := Vector2(-18, -25)
+const FRONT := Vector2(58, 50)
 
 @onready var stack: Control = %Stack
 @onready var counter: Label = %Counter
@@ -15,6 +18,7 @@ var _cards: Array[Panel] = []
 var _dragging := false
 var _drag_start := Vector2.ZERO
 var _flying := false
+var _frame: WinZoom
 
 
 func _ready():
@@ -43,7 +47,7 @@ func _rebuild():
 	var shown := mini(VISIBLE_CARDS, _order.size())
 	# Build bottom-up so the top card is drawn last.
 	for depth in range(shown - 1, -1, -1):
-		var card_node := _make_card(_order[depth])
+		var card_node := _make_card(_order[depth], depth == 0)
 		_place(card_node, depth)
 		stack.add_child(card_node)
 		_cards.push_front(card_node)
@@ -59,13 +63,10 @@ func _rebuild():
 
 func _place(card_node: Control, depth: int):
 	card_node.size = CARD_SIZE
-	card_node.pivot_offset = CARD_SIZE / 2
-	card_node.position = (stack.size - CARD_SIZE) / 2 + Vector2(depth * 6, depth * 8)
-	card_node.rotation_degrees = [0.0, 2.5, -2.0][depth]
-	card_node.modulate = Color(1, 1, 1, 1.0 - depth * 0.08)
+	card_node.position = FRONT + CASCADE * depth
 
 
-func _make_card(index: int) -> Panel:
+func _make_card(index: int, front: bool) -> Panel:
 	var report: Dictionary = GameState.reports[index]
 	var card_node := Panel.new()
 	card_node.theme_type_variation = "Card"
@@ -74,7 +75,9 @@ func _make_card(index: int) -> Panel:
 	# A report is a little OS window with a blue terminal screen inside.
 	var frame := WinFrame.new()
 	frame.title = "Донесение %d из %d" % [index + 1, GameState.reports.size()]
-	frame.icon = "✉"
+	frame.icon = "►"
+	if not front:
+		frame.shadow_length = Vector2.ZERO
 	card_node.add_child(frame)
 
 	var screen := Panel.new()
@@ -135,32 +138,39 @@ func _on_top_card_input(event: InputEvent):
 			_drag_start = event.global_position
 		elif _dragging:
 			_dragging = false
-			var dx: float = event.global_position.x - _drag_start.x
-			if absf(dx) > SWIPE_DISTANCE:
-				swipe(signf(dx))
-			else:
-				var tween := create_tween().set_parallel().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-				tween.tween_property(top, "position", (stack.size - CARD_SIZE) / 2, 0.2)
-				tween.tween_property(top, "rotation_degrees", 0.0, 0.2)
+			var moved: bool = is_instance_valid(_frame) and absf(event.global_position.x - _drag_start.x) > SWIPE_DISTANCE
+			if moved:
+				_send_back(_frame.frame)
+			_drop_frame()
 
 	elif event is InputEventMouseMotion and _dragging:
-		var dx: float = event.global_position.x - _drag_start.x
-		top.position = (stack.size - CARD_SIZE) / 2 + Vector2(dx, absf(dx) * 0.08)
-		top.rotation_degrees = dx * 0.05
+		var at := WinZoom.rect_of(top)
+		at.position += event.global_position - _drag_start
+		if is_instance_valid(_frame):
+			_frame.frame = at
+		else:
+			_frame = WinZoom.outline(self, at)
 
 
-## direction: -1 to the left, 1 to the right. The top card flies off and goes to the back.
-func swipe(direction: float):
-	if _flying or _cards.is_empty():
+func _drop_frame():
+	if is_instance_valid(_frame):
+		_frame.queue_free()
+	_frame = null
+
+
+## The front window goes to the back of the cascade.
+func swipe(_direction: float):
+	if not _cards.is_empty():
+		_send_back(WinZoom.rect_of(_cards[0]))
+
+
+func _send_back(from: Rect2):
+	if _flying or _cards.size() < 2:
 		return
 	_flying = true
 	_dragging = false
-	var top := _cards[0]
-	var tween := create_tween().set_parallel().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tween.tween_property(top, "position:x", top.position.x + direction * 700.0, FLY_TIME)
-	tween.tween_property(top, "rotation_degrees", direction * 25.0, FLY_TIME)
-	tween.tween_property(top, "modulate:a", 0.0, FLY_TIME)
-	tween.chain().tween_callback(func():
+	_cards[0].visible = false
+	WinZoom.play(self, from, WinZoom.rect_of(_cards[-1]), func():
 		_order.push_back(_order.pop_front())
 		_flying = false
 		_rebuild())

@@ -60,10 +60,10 @@ const MAP_ROME_TONE := Color(1.17, 1.17, 1.2)
 const MAP_CAPITAL_TONE := Color(1.24, 1.14, 0.9)
 const MAP_SELECTED_TONE := Color(0.5, 0.86, 1.5)
 const MAP_FOREIGN_TONE := Color(1.06, 1.0, 1.16)
-## Evening light: a low western sun, the cool sky opposite, shadows on the sea.
-const MAP_SUN := Color(1.0, 0.84, 0.66)
-const MAP_SKY := Color(0.9, 0.9, 1.0)
-const MAP_SHADOW := Color(0.18, 0.38, 0.68)
+const MAP_SEA_SHADOW := Color(0.28, 0.62, 0.9)
+## Lamps of the landmarks by day and by night; the sun itself is in DayCycle.
+const MAP_LAMP_OFF := Color(0.36, 0.55, 0.85)
+const MAP_LAMP := Color(1.0, 0.8, 0.45)
 ## Temple roof of the Capitol.
 const MAP_ROOF := Color(0.95, 0.6, 0.52)
 
@@ -83,12 +83,12 @@ const BIG_KEY_HEIGHT := 96
 const WINDOW_SHADOW := Vector2(6, 6)
 const WINDOW_SHADOW_COLOR := Color(0.09, 0.13, 0.42, 0.22)
 
-# --- type scale ---------------------------------------------------------------
-const TEXT_XS := 12
-const TEXT_S := 14
-const TEXT_M := 16
-const TEXT_L := 20
-const TEXT_XL := 28
+# --- type ---------------------------------------------------------------------
+## One font: the 8×16 text mode of a VGA card. Its pixels are whole only at
+## multiples of 16, so there are two sizes and no others.
+const FONT_PATH := "res://ui/fonts/PxPlus_IBM_VGA_8x16.ttf"
+const TEXT := 16
+const TEXT_BIG := 32
 
 enum { RAISED, SUNKEN, PRESSED }
 

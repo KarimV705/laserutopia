@@ -43,7 +43,11 @@ func _build_resources():
 		item.tooltip_text = info["name"]
 		item.mouse_filter = Control.MOUSE_FILTER_PASS
 
-		item.add_child(_label(info["icon"], "IconLabel"))
+		var icon := TextureRect.new()
+		icon.texture = PixelIcons.texture(info["id"], UiStyle.INK)
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		item.add_child(icon)
 		var value := _label("", "ResourceValue")
 		var delta := _label("", "DeltaFlat")
 		item.add_child(value)

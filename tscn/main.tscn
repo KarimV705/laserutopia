@@ -3875,21 +3875,21 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("win_frame")
 title = "Провинция"
-icon = "◈"
+icon = "♦"
 
 [node name="CloseButton" type="Button" parent="WorldMap/UI/RegionPanel"]
 unique_name_in_owner = true
 layout_mode = 0
 tooltip_text = "Закрыть"
 theme_type_variation = &"WinClose"
-text = "✕"
+text = "×"
 
 [node name="RegionName" type="Label" parent="WorldMap/UI/RegionPanel"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 18.0
+offset_left = 14.0
 offset_top = 38.0
-offset_right = 282.0
+offset_right = 286.0
 offset_bottom = 76.0
 theme_type_variation = &"PanelTitle"
 vertical_alignment = 1
@@ -3907,6 +3907,7 @@ theme_override_constants/separation = 0
 layout_mode = 2
 
 [node name="OwnerRow" type="HBoxContainer" parent="WorldMap/UI/RegionPanel/Facts"]
+custom_minimum_size = Vector2(0, 32)
 layout_mode = 2
 
 [node name="OwnerCaption" type="Label" parent="WorldMap/UI/RegionPanel/Facts/OwnerRow"]
@@ -3925,6 +3926,7 @@ horizontal_alignment = 2
 layout_mode = 2
 
 [node name="GarrisonRow" type="HBoxContainer" parent="WorldMap/UI/RegionPanel/Facts"]
+custom_minimum_size = Vector2(0, 32)
 layout_mode = 2
 
 [node name="GarrisonCaption" type="Label" parent="WorldMap/UI/RegionPanel/Facts/GarrisonRow"]
@@ -3943,6 +3945,7 @@ horizontal_alignment = 2
 layout_mode = 2
 
 [node name="PopulationRow" type="HBoxContainer" parent="WorldMap/UI/RegionPanel/Facts"]
+custom_minimum_size = Vector2(0, 32)
 layout_mode = 2
 
 [node name="PopulationCaption" type="Label" parent="WorldMap/UI/RegionPanel/Facts/PopulationRow"]
@@ -3961,6 +3964,7 @@ horizontal_alignment = 2
 layout_mode = 2
 
 [node name="LoyaltyRow" type="HBoxContainer" parent="WorldMap/UI/RegionPanel/Facts"]
+custom_minimum_size = Vector2(0, 32)
 layout_mode = 2
 
 [node name="LoyaltyCaption" type="Label" parent="WorldMap/UI/RegionPanel/Facts/LoyaltyRow"]
@@ -4129,7 +4133,8 @@ offset_bottom = 108.0
 grow_horizontal = 0
 tooltip_text = "Подвести итоги и начать новый ход"
 theme_type_variation = &"EndTurnButton"
-text = "Завершить ход"
+text = "Завершить
+ход"
 
 [node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=505448517]
 layer = 5

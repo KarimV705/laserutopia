@@ -6,8 +6,7 @@ extends SceneTree
 ## rules are written up in md/Дизайн-код.md. Windows and keys are grey-lavender
 ## chrome with two-ring bevels: raised for what can be pressed, sunken for
 ## fields and screens, pressed keys sink. Screens are lapis. No textures, no
-## gloss. One type family (IBM Plex: Mono for the machine, Sans for prose) and
-## Forum for inscriptions: names of provinces and people.
+## gloss. One font, the 8×16 text mode of a DOS machine, in two sizes.
 ##
 ## Run from the project root (after new fonts or classes were added, import first):
 ##   godot --headless --path . --import
@@ -46,16 +45,10 @@ func _initialize():
 func build_theme():
 	var theme := Theme.new()
 
-	var sans := font_variation("res://ui/fonts/IBMPlexSans.ttf", 400)
-	var sans_medium := font_variation("res://ui/fonts/IBMPlexSans.ttf", 500)
-	var sans_bold := font_variation("res://ui/fonts/IBMPlexSans.ttf", 600)
-	var mono := font_variation("res://ui/fonts/IBMPlexMono-Regular.ttf", 0)
-	var mono_bold := font_variation("res://ui/fonts/IBMPlexMono-SemiBold.ttf", 0)
-	var inscription := font_variation("res://ui/fonts/Forum-Regular.ttf", 0, 0.35)
-	var icons := font_variation("res://ui/fonts/NotoSansSymbols2-Regular.ttf", 0)
+	var dos: Font = load(UiStyle.FONT_PATH)
 
-	theme.default_font = sans
-	theme.default_font_size = UiStyle.TEXT_M
+	theme.default_font = dos
+	theme.default_font_size = UiStyle.TEXT
 
 	# --- panels -----------------------------------------------------------
 	var window := bevel(FACE, RAISED)
@@ -82,8 +75,8 @@ func build_theme():
 	var chip := bevel(INK, SUNKEN)
 	chip.content_margin_left = UiStyle.SPACE_L
 	chip.content_margin_right = UiStyle.SPACE_L
-	chip.content_margin_top = UiStyle.BEVEL
-	chip.content_margin_bottom = UiStyle.BEVEL
+	chip.content_margin_top = 8
+	chip.content_margin_bottom = 8
 	add_panel_variation(theme, "Lcd", chip)
 	add_panel_variation(theme, "Well", StyleBoxEmpty.new())
 	add_panel_variation(theme, "Tray", StyleBoxEmpty.new())
@@ -93,57 +86,57 @@ func build_theme():
 	# --- labels -----------------------------------------------------------
 	theme.set_color("font_color", "Label", INK)
 	theme.set_constant("line_spacing", "Label", 2)
-	# Inscriptions: names of provinces and people, the only place for Forum.
-	add_label_variation(theme, "TitleLabel", inscription, 30, INK)
-	add_label_variation(theme, "PanelTitle", inscription, UiStyle.TEXT_XL, INK)
+	# Names of provinces and people, questions: double size.
+	add_label_variation(theme, "TitleLabel", dos, UiStyle.TEXT_BIG, INK)
+	add_label_variation(theme, "PanelTitle", dos, UiStyle.TEXT_BIG, INK)
 	# Prose: what officials say, explanations.
-	add_label_variation(theme, "BodyText", sans, 17, INK)
-	add_label_variation(theme, "OrderText", sans_bold, 22, INK)
+	add_label_variation(theme, "BodyText", dos, UiStyle.TEXT, INK)
+	add_label_variation(theme, "OrderText", dos, UiStyle.TEXT_BIG, INK)
 	# Captions next to values, column heads.
-	add_label_variation(theme, "SmallText", sans, UiStyle.TEXT_S, MUTED)
-	add_label_variation(theme, "HeaderLabel", sans_medium, UiStyle.TEXT_S, MUTED)
-	add_label_variation(theme, "RowNote", sans, UiStyle.TEXT_S, MUTED)
+	add_label_variation(theme, "SmallText", dos, UiStyle.TEXT, MUTED)
+	add_label_variation(theme, "HeaderLabel", dos, UiStyle.TEXT, MUTED)
+	add_label_variation(theme, "RowNote", dos, UiStyle.TEXT, MUTED)
 	# The machine: values, dates, read-outs.
-	add_label_variation(theme, "StatLabel", mono_bold, UiStyle.TEXT_M, INK)
-	add_label_variation(theme, "ResourceValue", mono_bold, UiStyle.TEXT_M, INK)
-	add_label_variation(theme, "DateLabel", mono, 13, INK)
-	add_label_variation(theme, "TurnLabel", mono_bold, 13, INK)
+	add_label_variation(theme, "StatLabel", dos, UiStyle.TEXT, INK)
+	add_label_variation(theme, "ResourceValue", dos, UiStyle.TEXT, INK)
+	add_label_variation(theme, "DateLabel", dos, UiStyle.TEXT, INK)
+	add_label_variation(theme, "TurnLabel", dos, UiStyle.TEXT, INK)
 	theme.set_constant("line_spacing", "DateLabel", 0)
 	theme.set_constant("line_spacing", "TurnLabel", 0)
-	add_label_variation(theme, "IconLabel", icons, 18, INK)
-	add_label_variation(theme, "DeltaUp", icons, 11, GROWTH)
-	add_label_variation(theme, "DeltaDown", icons, 11, ROSE_DEEP)
-	add_label_variation(theme, "DeltaFlat", mono, UiStyle.TEXT_XS, SHADOW)
-	add_label_variation(theme, "EnergyToken", icons, 15, INK)
-	add_label_variation(theme, "WinTitle", mono_bold, 13, UiStyle.TITLE_TEXT)
-	add_label_variation(theme, "PhraseText", mono_bold, 17, WHITE)
-	add_label_variation(theme, "BlockText", mono_bold, UiStyle.TEXT_S, WHITE)
-	add_label_variation(theme, "SlotNumber", mono_bold, 20, LINE)
-	add_label_variation(theme, "TerminalTitle", mono_bold, 17, WHITE)
-	add_label_variation(theme, "TerminalText", mono, 15, Color("e6e3f2"))
-	add_label_variation(theme, "TerminalSmall", mono, 13, MAUVE)
-	add_label_variation(theme, "TerminalAlert", mono_bold, UiStyle.TEXT_S, ROSE)
-	add_label_variation(theme, "LcdText", mono_bold, UiStyle.TEXT_S, MAUVE)
-	# Plex carries generous line gaps; wrapped text sits closer, at about 1.45.
+	add_label_variation(theme, "IconLabel", dos, UiStyle.TEXT, INK)
+	add_label_variation(theme, "DeltaUp", dos, UiStyle.TEXT, GROWTH)
+	add_label_variation(theme, "DeltaDown", dos, UiStyle.TEXT, ROSE_DEEP)
+	add_label_variation(theme, "DeltaFlat", dos, UiStyle.TEXT, SHADOW)
+	add_label_variation(theme, "EnergyToken", dos, UiStyle.TEXT, INK)
+	add_label_variation(theme, "WinTitle", dos, UiStyle.TEXT, UiStyle.TITLE_TEXT)
+	add_label_variation(theme, "PhraseText", dos, UiStyle.TEXT, WHITE)
+	add_label_variation(theme, "BlockText", dos, UiStyle.TEXT, WHITE)
+	add_label_variation(theme, "SlotNumber", dos, UiStyle.TEXT_BIG, LINE)
+	add_label_variation(theme, "TerminalTitle", dos, UiStyle.TEXT, WHITE)
+	add_label_variation(theme, "TerminalText", dos, UiStyle.TEXT, Color("e6e3f2"))
+	add_label_variation(theme, "TerminalSmall", dos, UiStyle.TEXT, MAUVE)
+	add_label_variation(theme, "TerminalAlert", dos, UiStyle.TEXT, ROSE)
+	add_label_variation(theme, "LcdText", dos, UiStyle.TEXT, MAUVE)
+	# The DOS font has no line gap of its own.
 	for name in ["BodyText", "TerminalText", "SmallText", "RowNote"]:
-		theme.set_constant("line_spacing", name, -8)
+		theme.set_constant("line_spacing", name, 6)
 	var lcd := bevel(INK, SUNKEN)
 	lcd.content_margin_left = 10
 	lcd.content_margin_right = 10
-	lcd.content_margin_top = 3
-	lcd.content_margin_bottom = 3
+	lcd.content_margin_top = 6
+	lcd.content_margin_bottom = 6
 	theme.set_stylebox("normal", "LcdText", lcd)
 	# Status line at the foot of a window: a sunken field, as in Windows 95.
-	add_label_variation(theme, "StatusText", mono, 13, MUTED)
+	add_label_variation(theme, "StatusText", dos, UiStyle.TEXT, MUTED)
 	var status := bevel(FACE, SUNKEN)
 	status.content_margin_left = UiStyle.SPACE_M
-	status.content_margin_top = 5
-	status.content_margin_bottom = 5
+	status.content_margin_top = 11
+	status.content_margin_bottom = 11
 	theme.set_stylebox("normal", "StatusText", status)
 	# Map labels in the 2D preview of the scene (the game draws its own in 3D).
 	theme.set_type_variation("MapLabel", "Label")
-	theme.set_font("font", "MapLabel", mono_bold)
-	theme.set_font_size("font_size", "MapLabel", 20)
+	theme.set_font("font", "MapLabel", dos)
+	theme.set_font_size("font_size", "MapLabel", UiStyle.TEXT)
 	theme.set_color("font_color", "MapLabel", INK)
 
 	# --- separators, scroll bars, sliders, meters ------------------------
@@ -188,8 +181,8 @@ func build_theme():
 
 	# --- buttons ----------------------------------------------------------
 	# Default: a raised grey key that sinks when pressed.
-	theme.set_font("font", "Button", mono_bold)
-	theme.set_font_size("font_size", "Button", UiStyle.TEXT_S)
+	theme.set_font("font", "Button", dos)
+	theme.set_font_size("font_size", "Button", UiStyle.TEXT)
 	theme.set_stylebox("normal", "Button", key(FACE, RAISED))
 	theme.set_stylebox("hover", "Button", key(FACE_LIGHT, RAISED))
 	theme.set_stylebox("pressed", "Button", key(FACE, PRESSED))
@@ -216,19 +209,19 @@ func build_theme():
 	# The two big keys that bookend the console: Аудит on the left, Завершить ход
 	# on the right.
 	theme.set_type_variation("AuditButton", "Button")
-	theme.set_font_size("font_size", "AuditButton", UiStyle.TEXT_L)
+	theme.set_font_size("font_size", "AuditButton", UiStyle.TEXT_BIG)
 	theme.set_stylebox("normal", "AuditButton", key(FACE, RAISED, true))
 	theme.set_stylebox("hover", "AuditButton", key(FACE_LIGHT, RAISED, true))
 	theme.set_stylebox("pressed", "AuditButton", key(FACE, PRESSED, true))
 	theme.set_stylebox("hover_pressed", "AuditButton", key(FACE_LIGHT, PRESSED, true))
 	theme.set_stylebox("disabled", "AuditButton", key(FACE, RAISED, true))
 	theme.set_type_variation("EndTurnButton", "SealButton")
-	theme.set_font_size("font_size", "EndTurnButton", 18)
+	theme.set_font_size("font_size", "EndTurnButton", UiStyle.TEXT_BIG)
 
 	# Tabs on top of the resource strip (Указ, Донесения): open at the bottom,
 	# so each tab joins the strip under it, as in a Windows 95 property sheet.
 	theme.set_type_variation("TabButton", "Button")
-	theme.set_font_size("font_size", "TabButton", UiStyle.TEXT_M)
+	theme.set_font_size("font_size", "TabButton", UiStyle.TEXT)
 	theme.set_stylebox("normal", "TabButton", tab(FACE, RAISED))
 	theme.set_stylebox("hover", "TabButton", tab(FACE_LIGHT, RAISED))
 	theme.set_stylebox("pressed", "TabButton", tab(FACE, PRESSED))
@@ -237,8 +230,8 @@ func build_theme():
 
 	# Icon key: player controls.
 	theme.set_type_variation("IconButton", "Button")
-	theme.set_font("font", "IconButton", icons)
-	theme.set_font_size("font_size", "IconButton", 15)
+	theme.set_font("font", "IconButton", dos)
+	theme.set_font_size("font_size", "IconButton", UiStyle.TEXT)
 	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
 		var icon_key := theme.get_stylebox(state, "Button").duplicate() as StyleBox
 		icon_key.set_content_margin_all(0)
@@ -246,8 +239,8 @@ func build_theme():
 
 	# Close key in a title bar: a small grey key with a lapis cross.
 	theme.set_type_variation("WinClose", "Button")
-	theme.set_font("font", "WinClose", mono_bold)
-	theme.set_font_size("font_size", "WinClose", 14)
+	theme.set_font("font", "WinClose", dos)
+	theme.set_font_size("font_size", "WinClose", UiStyle.TEXT)
 	for pair in [["normal", RAISED], ["hover", RAISED], ["pressed", PRESSED], ["hover_pressed", PRESSED]]:
 		var close := bevel(FACE if pair[0] != "hover" else FACE_LIGHT, pair[1])
 		close.set_content_margin_all(0)
@@ -266,8 +259,8 @@ func build_theme():
 	tip.content_margin_bottom = 4
 	theme.set_stylebox("panel", "TooltipPanel", tip)
 	theme.set_color("font_color", "TooltipLabel", INK)
-	theme.set_font("font", "TooltipLabel", sans)
-	theme.set_font_size("font_size", "TooltipLabel", UiStyle.TEXT_S)
+	theme.set_font("font", "TooltipLabel", dos)
+	theme.set_font_size("font_size", "TooltipLabel", UiStyle.TEXT)
 
 	var err := ResourceSaver.save(theme, THEME_PATH)
 	print("Saved ", THEME_PATH, " err=", err)
@@ -352,19 +345,6 @@ func thumb_icon(face: Color) -> ImageTexture:
 	img.set_pixel(1, h - 1, INK)
 	img.set_pixel(w - 1, 1, INK)
 	return ImageTexture.create_from_image(img)
-
-
-## weight: value of the variable "wght" axis, or 0 for static fonts.
-## Symbols fonts are attached as fallbacks so icons render without relying on system fonts.
-func font_variation(path: String, weight: int, embolden := 0.0) -> FontVariation:
-	var font := FontVariation.new()
-	font.base_font = load(path)
-	if weight > 0:
-		var wght := TextServerManager.get_primary_interface().name_to_tag("wght")
-		font.variation_opentype = {wght: weight}
-	font.variation_embolden = embolden
-	font.fallbacks = [load("res://ui/fonts/NotoSansSymbols2-Regular.ttf"), load("res://ui/fonts/NotoSansSymbols.ttf")]
-	return font
 
 
 func add_panel_variation(theme: Theme, name: String, style: StyleBox):

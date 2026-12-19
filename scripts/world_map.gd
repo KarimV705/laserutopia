@@ -45,7 +45,7 @@ func _setup_touch_screen():
 
 
 func _on_region_selected(region: Region):
-	region_panel.show_region(region)
+	region_panel.show_region(region, map_3d.screen_rect(region))
 	map_3d.set_selected(region)
 
 

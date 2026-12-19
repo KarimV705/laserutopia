@@ -105,11 +105,11 @@ func update_order_display():
 	confirm_button.disabled = not (complete and has_energy)
 
 	if not has_energy:
-		hint_label.text = "Энергия на этот ход исчерпана"
+		hint_label.text = "> Энергия на этот ход исчерпана"
 	elif not complete and placed().size() == 3:
-		hint_label.text = "Нужен один блок каждого цвета: кто, что и где"
+		hint_label.text = "> Нужен один блок каждого цвета: кто, что и где"
 	else:
-		hint_label.text = "Издание указа стоит 1 энергию ■"
+		hint_label.text = "> Издание указа стоит 1 энергию ■"
 
 
 func _on_confirm_pressed():

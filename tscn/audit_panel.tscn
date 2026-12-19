@@ -49,7 +49,7 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("win_frame")
 title = "Аудит"
-icon = "⚖"
+icon = "☺"
 
 [node name="ChoosePage" type="Control" parent="Card"]
 unique_name_in_owner = true
@@ -203,4 +203,4 @@ offset_bottom = 56.0
 grow_horizontal = 0
 tooltip_text = "Закрыть"
 theme_type_variation = &"IconButton"
-text = "✕"
+text = "×"

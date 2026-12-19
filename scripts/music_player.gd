@@ -70,7 +70,7 @@ func step(direction: int):
 
 
 func _update_play_icon():
-	play_button.text = "⏸" if player.playing and not player.stream_paused else "▶"
+	play_button.text = "║" if player.playing and not player.stream_paused else "►"
 
 
 func _on_volume_changed(value: float):
