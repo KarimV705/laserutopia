@@ -67,6 +67,16 @@ const CAPITAL_TONE := UiStyle.MAP_CAPITAL_TONE
 const ROME_PX := Vector2(2193, 606)
 const CAPITOL_SCALE := 2.2
 const LANDMARK_SCALE := 0.78
+const OBJECT_SCALE := 1.25
+const INK_OF_OBJECT := UiStyle.INK_HOVER
+## Radius of the light round an object, in map pixels.
+const OBJECT_RING := 78.0
+## When the night is over, on the clock of DayCycle, and how long it takes to
+## get there after a turn, in seconds.
+const MORNING := 0.31
+const NIGHT_TIME := 3.0
+## A province changes hands this slowly.
+const CAPTURE_TIME := 1.2
 ## Fill of the selected province, so it reads apart from its neighbours.
 const SELECTED_TONE := UiStyle.MAP_SELECTED_TONE
 const FOREIGN_TONE := UiStyle.MAP_FOREIGN_TONE
@@ -137,6 +147,7 @@ func build(regions: Array, lands: Array = [], lakes: Array = [], rivers: Array =
 	_reveal_known_lands(regions, map_rect)
 	_build_capitol()
 	_build_landmarks()
+	_build_objects()
 	_build_roads()
 	_print_names(lands)
 	_apply_light()
@@ -234,11 +245,31 @@ const LIGHT_STEP := 1.0 / 20.0
 func _advance_time(delta: float):
 	# After a pause (a hidden browser tab) the day goes on from where it was.
 	delta = minf(delta, 0.1)
+	if _night and _night.is_running():
+		_apply_light()
+		return
 	time_of_day = fposmod(time_of_day + delta / day_length, 1.0)
 	_since_light += delta
 	if _since_light >= LIGHT_STEP:
 		_since_light = 0.0
 		_apply_light()
+
+
+var _night: Tween
+
+
+## The turn is over: the rest of the day and the night run by, and it is morning.
+func pass_night():
+	if _night:
+		_night.kill()
+	var way := fposmod(MORNING - time_of_day, 1.0)
+	# In the morning already: a whole day goes by.
+	if way < 0.15:
+		way += 1.0
+	var from := time_of_day
+	_night = create_tween()
+	_night.tween_method(func(part): time_of_day = fposmod(from + way * part, 1.0), 0.0, 1.0, NIGHT_TIME) \
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
 func _apply_light():
@@ -283,6 +314,16 @@ func _cast_shadow_material(surface: Color, lift: float) -> ShaderMaterial:
 	return material
 
 
+func _tone_of(region) -> Color:
+	if String(region.name) == CAPITAL_REGION:
+		return CAPITAL_TONE
+	if not region.playable:
+		return OUTER_TONE
+	var tone: Color = (ROME_TONE if region.is_roman() else FOREIGN_TONE) * float(TONES[posmod(hash(String(region.name)), TONES.size())])
+	tone.a = 1.0
+	return tone
+
+
 ## The shadow of `mesh` on the plane its node stands on.
 func _shadow_of(mesh: Mesh, material: ShaderMaterial) -> MeshInstance3D:
 	var shadow := MeshInstance3D.new()
@@ -311,14 +352,9 @@ func _build_region(region):
 		return
 
 	var seed_value := hash(String(region.name))
-	var tone: Color = (ROME_TONE if region.is_roman() else FOREIGN_TONE) * float(TONES[posmod(seed_value, TONES.size())])
-	tone.a = 1.0
+	var tone := _tone_of(region)
 	var height := SLAB_HEIGHT
-	var is_capital := String(region.name) == CAPITAL_REGION
-	if is_capital:
-		tone = CAPITAL_TONE
-	elif not region.playable:
-		tone = OUTER_TONE
+	if not region.playable and String(region.name) != CAPITAL_REGION:
 		height = OUTER_HEIGHT
 
 	var slab := Node3D.new()
@@ -364,7 +400,7 @@ func _build_region(region):
 			box = box.expand(p)
 
 	_slabs[region] = {"node": slab, "material": material, "tone": tone, "rims": rims, "shapes": shapes,
-			"box": box, "height": height}
+			"box": box, "height": height, "roman": region.is_roman()}
 
 
 ## A land around the sea: a low slab of plain stone with its name, not playable.
@@ -423,6 +459,10 @@ func _lay_on_slabs(polygons: Array, above: float):
 						entry.node.add_child(_water_instance(mesh))
 
 
+## The seams of Africa: {"line", "between", "limes", "core", "halo"}.
+var _seams: Array[Dictionary] = []
+
+
 ## A glowing seam along a border: a bright core in the gap between the slabs
 ## and a soft light spilling over their edges.
 func _build_seam(border: Line2D):
@@ -433,17 +473,61 @@ func _build_seam(border: Line2D):
 	if line.size() < 2 or not border.get_meta("playable", true):
 		return  # lands outside Africa do not glow
 	var limes: bool = border.get_meta("kind", "border") == "limes"
-	var color := LIMES_COLOR if limes else SEAM_COLOR
 	var core := MeshInstance3D.new()
 	core.mesh = _ribbon(line, JOINT + 2.0, SLAB_HEIGHT - 0.02, false)
-	core.material_override = _glow_material(color, 1.0)
 	core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(core)
 	var halo := MeshInstance3D.new()
-	halo.mesh = _ribbon(line, HALO_WIDTH * (1.4 if limes else 1.0), SLAB_HEIGHT + ABOVE_GLOW, true)
-	halo.material_override = _glow_material(color, 0.55 if limes else 0.22)
 	halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(halo)
+	var seam := {"line": line, "between": border.get_meta("between", PackedStringArray()), "core": core, "halo": halo}
+	_seams.append(seam)
+	_light_seam(seam, limes)
+
+
+## Rose for the frontier of Rome, blue for the borders inside it and beyond.
+func _light_seam(seam: Dictionary, limes: bool):
+	seam["limes"] = limes
+	var color := LIMES_COLOR if limes else SEAM_COLOR
+	seam.core.material_override = _glow_material(color, 1.0)
+	seam.halo.mesh = _ribbon(seam.line, HALO_WIDTH * (1.4 if limes else 1.0), SLAB_HEIGHT + ABOVE_GLOW, true)
+	seam.halo.material_override = _glow_material(color, 0.55 if limes else 0.22)
+
+
+## Provinces have changed hands: their stone takes the tone of the new owner and
+## the frontier moves. Returns the provinces that changed.
+func update_owners() -> Array:
+	var changed := []
+	var roman := {}
+	for region in _slabs:
+		roman[String(region.name)] = region.is_roman()
+		var entry: Dictionary = _slabs[region]
+		if entry.roman == region.is_roman():
+			continue
+		entry.roman = region.is_roman()
+		changed.append(region)
+		create_tween().tween_method(func(tone: Color):
+			entry.tone = tone
+			_paint(region), entry.tone, _tone_of(region), CAPTURE_TIME)
+		_mark_object(region)
+	for seam in _seams:
+		if seam.between.size() < 2:
+			continue
+		var limes: bool = roman.get(seam.between[0], false) != roman.get(seam.between[1], false)
+		if limes == seam.limes:
+			continue
+		_light_seam(seam, limes)
+		# The new line flares up out of the dark.
+		for part in [seam.core, seam.halo]:
+			var steady: ShaderMaterial = part.material_override
+			var flare: ShaderMaterial = steady.duplicate()
+			var full: float = steady.get_shader_parameter("intensity")
+			part.material_override = flare
+			var tween := create_tween()
+			tween.tween_method(func(value): flare.set_shader_parameter("intensity", value), 0.0, full * 2.0, CAPTURE_TIME * 0.6)
+			tween.tween_method(func(value): flare.set_shader_parameter("intensity", value), full * 2.0, full, CAPTURE_TIME * 0.4)
+			tween.tween_callback(func(): part.material_override = steady)
+	return changed
 
 
 var _glow_materials := {}
@@ -691,6 +775,58 @@ func _build_landmarks():
 			node.add_child(_shadow_of(built[kind].stone, shade))
 
 
+# --- strategic objects -------------------------------------------------------
+
+## Province node name → {"ring", "name"} of its object.
+var _objects := {}
+
+
+## The strategic objects (MapObjects): bigger than the landmarks, with their
+## names and a ring of light, rose while they are to be taken, blue in Rome.
+func _build_objects():
+	var ring_line := PackedVector2Array()
+	for k in 41:
+		ring_line.append(Vector2.from_angle(TAU * k / 40.0) * OBJECT_RING)
+	var ring_mesh := _ribbon(ring_line, HALO_WIDTH * 0.8, ABOVE_GLOW, true)
+	for region in _slabs:
+		var object := MapObjects.of(region.name)
+		if object.is_empty():
+			continue
+		var entry: Dictionary = _slabs[region]
+		if not entry.has("shade"):
+			entry["shade"] = _cast_shadow_material(entry.tone, ABOVE_SHADOW)
+		var built := MapBuildings.create(object["kind"])
+		var node := Node3D.new()
+		node.name = "Object"
+		node.position = Vector3(object["at"].x * PX, entry.height, object["at"].y * PX)
+		entry.node.add_child(node)
+		var model := Node3D.new()
+		model.scale = Vector3.ONE * OBJECT_SCALE
+		node.add_child(model)
+		for part in [[built.stone, _landmark_stone], [built.lamps, _lamp_material]]:
+			var instance := MeshInstance3D.new()
+			instance.mesh = part[0]
+			instance.material_override = part[1]
+			instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			model.add_child(instance)
+		model.add_child(_shadow_of(built.stone, entry.shade))
+		var ring := MeshInstance3D.new()
+		ring.mesh = ring_mesh
+		ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.add_child(ring)
+		_objects[region] = {"ring": ring}
+
+
+func _mark_object(region):
+	if not _objects.has(region):
+		return
+	var mark: Dictionary = _objects[region]
+	mark.ring.material_override = _glow_material(SEAM_COLOR if region.is_roman() else LIMES_COLOR, 0.6)
+	if mark.has("name"):
+		mark.name["color"] = INK_OF_OBJECT if region.is_roman() else UiStyle.ROSE_DEEP
+		_names.queue_redraw()
+
+
 # --- roads -----------------------------------------------------------------
 
 ## Width of a road and size of a city, in map pixels.
@@ -914,9 +1050,7 @@ func _extrude(shape: PackedVector2Array, height: float, vein_offset: Vector2) ->
 	return st.commit()
 
 
-func _refresh(region):
-	if region == null or not _slabs.has(region):
-		return
+func _paint(region):
 	var entry: Dictionary = _slabs[region]
 	var is_selected: bool = region == _selected
 	var is_hovered: bool = region == _hovered
@@ -929,6 +1063,14 @@ func _refresh(region):
 		entry.material.albedo_color = tone
 	if entry.has("shade"):
 		entry.shade.set_shader_parameter("surface", entry.material.albedo_color)
+
+
+func _refresh(region):
+	if region == null or not _slabs.has(region):
+		return
+	_paint(region)
+	var entry: Dictionary = _slabs[region]
+	var is_selected: bool = region == _selected
 	for rim in entry.rims:
 		rim.visible = is_selected
 	var node: Node3D = entry.node
@@ -952,6 +1094,11 @@ func _print_names(lands: Array):
 		var near: bool = region.playable or capital
 		_print_name(region, region.region_name, region.global_position, _slabs[region].height,
 				INK if near else OUTER_INK, (1 if region.is_roman() else 2) if near else 3)
+	for region in _objects:
+		var object := MapObjects.of(region.name)
+		var at: Vector2 = object["at"] + object.get("label", Vector2(0, OBJECT_RING + 12))
+		_objects[region]["name"] = _names.add(object["name"], Vector3(at.x * PX, SLAB_HEIGHT, at.y * PX), 3.0, UiStyle.MUTED, 2, true)
+		_mark_object(region)
 	for land in lands:
 		if land.has_meta("label"):
 			_print_name(land, land.get_meta("label"), land.get_meta("label_position"), LAND_HEIGHT, OUTER_INK, 4)

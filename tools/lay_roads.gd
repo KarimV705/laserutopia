@@ -76,6 +76,9 @@ func _initialize():
 		_each_cell(Rect2(place[0] - half, half * 2), func(cell, _at): _cost[cell] += 40.0)
 		for building in MapBuildings.PLACES.get(entry[0], []):
 			_each_cell(Rect2(building[1] + Vector2(-56, -80), Vector2(112, 120)), func(cell, _at): _cost[cell] += 40.0)
+		var object := MapObjects.of(entry[0])
+		if not object.is_empty():
+			_each_cell(Rect2(object["at"] + Vector2(-84, -110), Vector2(168, 215)), func(cell, _at): _cost[cell] += 40.0)
 
 	var cities := {}
 	var roads := []

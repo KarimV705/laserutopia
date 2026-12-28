@@ -4,11 +4,14 @@ extends SceneTree
 ## buildings, and off the rivers where they can. Run it after the provinces or
 ## MapBuildings.PLACES have changed:
 ##   godot --headless --path . -s res://tools/place_names.gd
+## The same after moving a strategic object (MapObjects.ITEMS).
 
 const OUT := "res://scripts/map_name_places.gd"
 const STEP := 12.0
 ## Ground a building covers on the screen around its foot, in map pixels.
 const BUILDING := Rect2(-50, -75, 100, 105)
+## A strategic object is bigger and has its own name under it.
+const OBJECT := Rect2(-80, -110, 160, 215)
 
 
 func _initialize():
@@ -25,6 +28,9 @@ func _initialize():
 		var buildings: Array[Rect2] = []
 		for place in MapBuildings.PLACES.get(String(region.name), []):
 			buildings.append(Rect2(place[1] + BUILDING.position, BUILDING.size))
+		var object := MapObjects.of(region.name)
+		if not object.is_empty():
+			buildings.append(Rect2(object["at"] + OBJECT.position, OBJECT.size))
 		lines.append(_place(region.name, region.region_name, _largest(shapes), buildings, rivers))
 	for land in main.get_node("WorldMap/Lands").get_children():
 		if land.has_meta("label"):

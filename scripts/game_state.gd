@@ -6,6 +6,8 @@ signal reports_changed
 signal orders_changed
 ## Something was read or became unread: the badges of the console follow it.
 signal notices_changed
+## Provinces have changed hands.
+signal borders_changed
 
 const MONTHS_GENITIVE := [
 	"января", "февраля", "марта", "апреля", "мая", "июня",
@@ -91,7 +93,7 @@ var pending_orders: Array[Dictionary] = []
 ## Every decree gets the next number, for the whole game.
 var decrees_issued := 0
 
-## Routine papers, two of them with every turn. Placeholder texts: they change
+## Routine papers, one of them with every turn. Placeholder texts: they change
 ## nothing in the game until reports get their own generator.
 const ROUTINE_REPORTS: Array[Dictionary] = [
 	{"from": "Гай Туллий, квестор", "text": "Мост почти достроен. Просим ещё столько же, чтобы достроить его окончательно.", "stamp": "Срочно"},
@@ -177,8 +179,7 @@ func _bring_reports(answers: Array[Dictionary]):
 			"text": "За неделю указов не поступало. В империи спокойно — по крайней мере, на бумаге.",
 		})
 
-	for i in 2:
-		reports.append(ROUTINE_REPORTS[(current_turn * 2 - 2 + i) % ROUTINE_REPORTS.size()])
+	reports.append(ROUTINE_REPORTS[current_turn % ROUTINE_REPORTS.size()])
 
 	pending_orders.clear()
 	orders_changed.emit()
@@ -186,7 +187,10 @@ func _bring_reports(answers: Array[Dictionary]):
 
 
 func next_turn():
+	var land := regions.filter(func(region): return region.is_roman()).size()
 	var answers := Consequences.carry_out(pending_orders, self)
+	if regions.filter(func(region): return region.is_roman()).size() != land:
+		borders_changed.emit()
 	_file_turn()
 	previous_resources = _turn_start
 	_turn_start = resources.duplicate()
@@ -196,6 +200,12 @@ func next_turn():
 
 	current_turn += 1
 	turn_advanced.emit()
+
+
+## Parts of the Great Laser in Roman hands.
+func laser_parts() -> int:
+	return regions.filter(func(region):
+		return region.is_roman() and MapObjects.of(region.name).get("part", false)).size()
 
 
 ## Puts the turn into the history, with what changed since it began.
@@ -259,6 +269,9 @@ func new_game():
 	audits.clear()
 	isolated = FIRST_ISOLATED.duplicate()
 	station_runs = true
+	for region in regions:
+		region.reset()
+	borders_changed.emit()
 	_read_reports.clear()
 	resources = FIRST_RESOURCES.duplicate()
 	previous_resources = resources.duplicate()

@@ -138,6 +138,8 @@ def main():
             "default_color = Color(0.95, 0.75, 0.35, 1)" if border["kind"] == "limes" else "default_color = Color(0.9, 0.82, 0.6, 1)",
             f'metadata/kind = "{border["kind"]}"',
             f"metadata/playable = {'true' if border.get('playable', True) else 'false'}",
+            # The map draws the frontier of Rome anew when a province changes hands.
+            "metadata/between = PackedStringArray(" + ", ".join(gd_string(n) for n in border["between"]) + ")",
         ]))
 
     nodes.append('[node name="Water" type="Node2D" parent="WorldMap"]')

@@ -14,13 +14,18 @@ const ROME := "Рим"
 ## Decrees count food and metal by the hundred measures.
 const MEASURE := 100
 const DENARII_PER_LIGHT := 50
-## The power station, and the light it gives every turn while it runs. It stops
-## when its province is isolated: no materials come through.
+## The province of the power station. The station stops when the province is
+## isolated: no materials come through.
 const STATION := "Африка"
-const STATION_LIGHT := 8
+## Food the legions eat every turn.
+const RATIONS := 3
 
 const LOSSES_WITH_LIGHT := 120
 const LOSSES_IN_THE_DARK := 450
+## Defence of a province (MapObjects) broken by one legion in one attack.
+const BLOW_WITH_LIGHT := 2
+const BLOW_IN_THE_DARK := 1
+const LOYALTY_OF_THE_TAKEN := 15
 const RESOURCE_OF := {LIGHT: "power", FOOD: "food", "Металл": "production"}
 
 var _state: Node
@@ -28,6 +33,7 @@ var _reports: Array[Dictionary] = []
 ## Light given out this turn, by receiver.
 var _light := {}
 var _attacks := 0
+var _taken_parts := []
 
 
 static func carry_out(orders: Array, state: Node) -> Array[Dictionary]:
@@ -39,6 +45,7 @@ static func carry_out(orders: Array, state: Node) -> Array[Dictionary]:
 		for order in orders:
 			if _wave(order["action"]) == wave:
 				turn._carry_out(order)
+	turn._income()
 	turn._station()
 	if state.current_turn == Chronicle.FIRST_TURN:
 		turn._first_day()
@@ -104,12 +111,7 @@ func _result(order: Dictionary) -> Array:
 			return ["%s: заставы сняты. Обозы пошли, вместе с ними пошли и жалобы за прошлые недели." % target,
 					{"support": 1}]
 		"Атаковать":
-			_attacks += 1
-			if _light.has(LEGIONS):
-				return ["%s продвинулся вглубь: %s. Лазеры заряжены, противник отходит. Потери умеренные." % [target, place],
-						{"legions": -LOSSES_WITH_LIGHT, "support": 2}]
-			return ["%s вышел на рубеж: %s. Света для лазеров нет, наступали с мечами. Потери уточняются." % [target, place],
-					{"legions": -LOSSES_IN_THE_DARK, "support": -3}, "Срочно"]
+			return _attack(target, place)
 		"Оборонять":
 			return ["%s окопался: %s. Противник не нападал и, видимо, не собирался." % [target, place], {"food": -1}]
 		"Отступить":
@@ -146,6 +148,45 @@ func _result(order: Dictionary) -> Array:
 			var gain := {"support": goods} if target == "Население" else {"production": ceili(goods / 2.0), "support": 1}
 			return ["%s, деньги розданы. Очередь ещё стоит." % place, {"treasury": -volume}.merged(gain)]
 	return ["получен, исполнение уточняется.", {}]
+
+
+## A legion breaks the defence of a province; broken, the province is Rome's.
+func _attack(legion: String, place: String) -> Array:
+	_attacks += 1
+	var region = _region(place)
+	if region == null or region.is_roman():
+		return ["%s прибыл, когда всё уже кончилось: %s. Просит отметить участие." % [legion, place], {}]
+	var lit: bool = _light.has(LEGIONS)
+	region.defence = maxi(0, region.defence - (BLOW_WITH_LIGHT if lit else BLOW_IN_THE_DARK))
+	var change := {"legions": -(LOSSES_WITH_LIGHT if lit else LOSSES_IN_THE_DARK), "support": 2 if lit else -3}
+	if region.defence == 0:
+		change["support"] += 4
+		_take(region, legion)
+		return ["%s занял регион: %s. Взят объект «%s». Граница Рима передвинута." % [legion, place, MapObjects.of(region.name)["name"]],
+				change, "Взято"]
+	var left := "Оборона противника: ещё %d." % region.defence
+	if lit:
+		return ["%s продвинулся вглубь: %s. Лазеры заряжены, противник отходит. %s" % [legion, place, left], change]
+	return ["%s вышел на рубеж: %s. Света для лазеров нет, наступали с мечами. %s" % [legion, place, left], change, "Срочно"]
+
+
+## The province joins Rome, the legion stays in it.
+func _take(region, legion: String):
+	region.owner_name = region.ROME
+	region.loyalty = LOYALTY_OF_THE_TAKEN
+	for other in _state.regions:
+		if other.garrison == legion:
+			other.garrison = ""
+	region.garrison = legion
+	if MapObjects.of(region.name).get("part", false):
+		_taken_parts.append(region)
+
+
+func _region(region_name: String):
+	for region in _state.regions:
+		if region.region_name == region_name:
+			return region
+	return null
 
 
 func _redistribute(what: String, from: String, to: String, goods: int) -> Array:
@@ -192,11 +233,33 @@ func _inspect(target: String) -> String:
 	return "легионы построены и пересчитаны. Легионеров: %d." % r["legions"]
 
 
-## The station gives the light of the turn, then it turns out whether it can go on.
+## What the objects of Rome give, less the rations of the legions. Nothing leaves
+## an isolated province; the station has materials of its own for one turn.
+func _income():
+	var total := {"food": -RATIONS}
+	for region in _state.regions:
+		if not region.is_roman():
+			continue
+		var runs: bool = _state.station_runs if region.region_name == STATION else not region.region_name in _state.isolated
+		var gives: Dictionary = MapObjects.of(region.name).get("gives", {})
+		if runs:
+			for id in gives:
+				total[id] = total.get(id, 0) + gives[id]
+	_report("Гай Туллий, квестор", "Поступления с объектов за неделю получены. Легионы за то же время ели, как обычно.", total, "Проверено")
+	for region in _taken_parts:
+		var have: int = _state.laser_parts()
+		var name: String = MapObjects.of(region.name)["name"]
+		if have < MapObjects.parts():
+			_report("Инженер", "«%s»: деталь подошла к Великому лазеру без доработки. Собрано частей: %d из %d. Чертёж по-прежнему один, просим его беречь." % [name, have, MapObjects.parts()],
+					{}, "Секретно")
+		else:
+			_report("Инженер", "«%s»: деталь установлена. Великий лазер собран. Солнца хватит всем. Просим указать, куда его направить." % name,
+					{"support": 20}, "Исполнено")
+
+
+## It turns out whether the station can go on.
 func _station():
 	var open: bool = not _state.isolated.has(STATION)
-	if _state.station_runs:
-		_state.resources["power"] += STATION_LIGHT
 	if _state.station_runs and not open:
 		_report("Инженер", "Материалы через заставы не пропустили. Электростанция израсходовала запасы и остановлена. Солнце по-прежнему светит, но без пользы.",
 				{}, "Срочно")

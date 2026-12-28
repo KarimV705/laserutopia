@@ -35,8 +35,11 @@ func _ready():
 
 ## at: world position of its middle; room: free width there, world units;
 ## rank: the smaller, the more important.
-func add(text: String, at: Vector3, room: float, color: Color, rank: int):
-	_names.append({"text": text.to_upper(), "at": at, "room": room, "color": color, "rank": rank})
+## small: never in the big letters. Returns the entry; its color may be changed.
+func add(text: String, at: Vector3, room: float, color: Color, rank: int, small := false) -> Dictionary:
+	var entry := {"text": text.to_upper(), "at": at, "room": room, "color": color, "rank": rank, "small": small}
+	_names.append(entry)
+	return entry
 
 
 ## The names do not change color all at once: the change runs over the map from
@@ -78,7 +81,7 @@ func _draw():
 		var room := camera.unproject_position(entry.at + Vector3(entry.room, 0, 0)).x - at.x
 		var width: float = entry.text.length() * UiStyle.TEXT / 2.0
 		var font_size := UiStyle.TEXT
-		if room >= width * 2.4 and room >= entry.room * CLOSE:
+		if not entry.small and room >= width * 2.4 and room >= entry.room * CLOSE:
 			font_size = UiStyle.TEXT_BIG
 			width *= 2.0
 		elif room * SQUEEZE < width:

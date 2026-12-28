@@ -22,6 +22,22 @@ const ROME := "Рим"
 ## Node names of the bordering provinces.
 @export var neighbours := PackedStringArray()
 
+## Strength left to break before the province falls to Rome (MapObjects).
+var defence := 0
+var _first := {}
+
+
+func _ready():
+	_first = {"owner_name": owner_name, "garrison": garrison, "loyalty": loyalty,
+			"defence": MapObjects.of(name).get("defence", 0)}
+	reset()
+
+
+## Back to how the game begins.
+func reset():
+	for key in _first:
+		set(key, _first[key])
+
 
 func is_roman() -> bool:
 	return owner_name == ROME

@@ -20,6 +20,8 @@ func _ready():
 	map_3d.region_clicked.connect(_on_region_selected)
 	region_panel.dismissed.connect(_clear_selection)
 	GameState.regions = regions
+	GameState.borders_changed.connect(_on_borders_changed)
+	GameState.turn_advanced.connect(map_3d.pass_night)
 	$UI/MenuButton.pressed.connect(menu_panel.open)
 	menu_panel.new_game.connect(_on_new_game)
 	menu_panel.closed.connect(func():
@@ -85,13 +87,40 @@ func _show_debug_menu():
 	DebugMenu.available = $UI.visible and not booting
 
 
+## The frontier moves in the morning light, once the night of the turn is over.
+func _on_borders_changed():
+	await get_tree().create_timer(map_3d.NIGHT_TIME * 0.8).timeout
+	var changed: Array = map_3d.update_owners()
+	if changed.is_empty():
+		return
+	Sfx.play("stamp")
+	region_panel.refresh()
+	if not blocker.visible:
+		map_3d.bring_into(changed[0], region_panel.free_map())
+
+
 func _add_debug_keys():
+	DebugMenu.add("Карта", "Захватить соседа", _debug_take)
 	for hour in [["Утро", 0.25], ["Полдень", 0.5], ["Закат", 0.8], ["Ночь", 0.0]]:
 		DebugMenu.add("Сутки", hour[0], func(): map_3d.time_of_day = hour[1])
 	var usual := map_3d.day_length
 	DebugMenu.add("Сутки", "Стоп / пуск времени", func():
 		map_3d.day_length = usual if is_inf(map_3d.day_length) else INF)
 	DebugMenu.add("Имя", "Спросить имя заново", _ask_name.bind(func(): pass))
+
+
+## The weakest province at the frontier falls to Rome.
+func _debug_take():
+	var near := GameState.regions.filter(func(region):
+		return region.playable and not region.is_roman() and GameState.regions.any(func(other):
+			return other.is_roman() and other.playable and String(region.name) in other.neighbours))
+	near.sort_custom(func(a, b): return a.defence < b.defence)
+	if near.is_empty():
+		return
+	near[0].owner_name = near[0].ROME
+	near[0].defence = 0
+	near[0].loyalty = Consequences.LOYALTY_OF_THE_TAKEN
+	GameState.borders_changed.emit()
 
 
 ## The date: a chip in the middle, or a line across the top of a tall window.

@@ -302,6 +302,7 @@ def main():
         limes = is_roman(la) != is_roman(lb)
         african = (0 < la <= len(AFRICA)) or (0 < lb <= len(AFRICA))
         borders.append(dict(kind="limes" if limes else "border", playable=african,
+                            between=[PROVINCES[n - 1]["node"] if is_province(n) else "" for n in (la, lb)],
                             points=[[round(x, 1), round(y, 1)] for x, y in smooth[cid]]))
 
     def outer_loops(label):

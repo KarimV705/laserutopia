@@ -8,11 +8,15 @@ signal dismissed
 @onready var owner_label: Label = %OwnerLabel
 @onready var garrison_label: Label = %GarrisonLabel
 @onready var population_label: Label = %PopulationLabel
+@onready var object_label: Label = %ObjectLabel
+@onready var gives_label: Label = %GivesLabel
+@onready var loyalty_caption: Label = $Facts/LoyaltyRow/LoyaltyCaption
 @onready var loyalty_label: Label = %LoyaltyLabel
 @onready var loyalty_meter: ProgressBar = %LoyaltyMeter
 
 var _zoom: WinZoom
 var _origin := Rect2()
+var _region = null
 
 
 func _ready():
@@ -22,7 +26,7 @@ func _ready():
 	_arrange()
 
 
-const HEIGHT := 274.0
+const HEIGHT := 342.0
 
 
 ## Wide: in the right corner. Tall: right above the console.
@@ -51,15 +55,37 @@ func show_region(region, from := Rect2()):
 		visible = true)
 
 
+## The province shown may have changed hands.
+func refresh():
+	if visible and _region != null:
+		_fill(_region)
+
+
 func _fill(region):
+	_region = region
 	region_name.text = region.region_name
 	var fits: bool = region.region_name.length() * UiStyle.TEXT_BIG / 2 <= region_name.size.x
 	region_name.add_theme_font_size_override("font_size", UiStyle.TEXT_BIG if fits else UiStyle.TEXT)
 	owner_label.text = region.owner_name + (", изоляция" if region.region_name in GameState.isolated else "")
 	garrison_label.text = region.garrison if region.garrison != "" else "нет"
 	population_label.text = group_thousands(region.population)
-	loyalty_label.text = "%d%%" % region.loyalty
-	loyalty_meter.value = region.loyalty
+	var object := MapObjects.of(region.name)
+	object_label.text = object.get("name", "")
+	object_label.add_theme_color_override("font_color", UiStyle.INK if region.is_roman() else UiStyle.ROSE_DEEP)
+	var gives := Consequences.describe(object.get("gives", {})) + " за ход"
+	if object.get("part", false):
+		gives += "\nЧасть Великого лазера"
+	gives_label.text = gives
+	# Rome counts the loyalty of its provinces, and the defence of the others.
+	var roman: bool = region.is_roman()
+	loyalty_caption.text = "Лояльность" if roman else "Оборона"
+	if roman:
+		loyalty_label.text = "%d%%" % region.loyalty
+		loyalty_meter.value = region.loyalty
+	else:
+		var full := maxi(1, object.get("defence", 1))
+		loyalty_label.text = "%d из %d" % [region.defence, full]
+		loyalty_meter.value = 100.0 * region.defence / full
 
 
 func hide_card():
