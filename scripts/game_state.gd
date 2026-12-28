@@ -179,11 +179,7 @@ func add_order(decree: Dictionary) -> bool:
 func process_pending_orders():
 	reports.clear()
 	for order in pending_orders:
-		reports.append({
-			"from": DecreeBook.reporter(order),
-			"text": "Указ № %s получен: %s. Приступаем к исполнению." % [Roman.numeral(order["number"]), DecreeBook.describe(order)],
-			"stamp": "Принято",
-		})
+		reports.append(DecreeBook.answer(order))
 
 	if reports.is_empty():
 		reports.append({

@@ -14,6 +14,9 @@ const LINE := 28.0
 const HOLE := 8.0
 const CAPTION := 136.0
 const BLANK := 260.0
+## What a glitch puts in place of letters, and how often.
+const JUNK := "░▒▓█#%&?"
+const JUNK_SHARE := 0.12
 const TYPE_DELAY := 0.035
 const RULE := Color("e4e0ef")
 const HOLE_COLOR := Color("8f86ad")
@@ -105,10 +108,10 @@ func _draw():
 
 	var left := STRIP + PAD
 	var right := size.x - PAD
-	_text(Vector2(left, 14), "УКАЗ № " + Roman.numeral(number), UiStyle.MUTED)
-	var date := GameState.get_date_string()
+	_text(Vector2(left, 14), _spoil("УКАЗ № " + Roman.numeral(number)), UiStyle.MUTED)
+	var date := _spoil(GameState.get_date_string())
 	_text(Vector2(right - _width(date), 14), date, UiStyle.MUTED)
-	_text(Vector2(left, 14 + LINE), "Повелеваю:", UiStyle.INK)
+	_text(Vector2(left, 14 + LINE), _spoil("Повелеваю:"), UiStyle.INK)
 
 	_blanks.clear()
 	var row := 2
@@ -116,7 +119,7 @@ func _draw():
 	for field in DecreeBook.fields(decree):
 		var key: String = field[0]
 		var top := 14 + LINE * row
-		_text(Vector2(left, top), String(field[1]).get_slice(",", 0) + ":", UiStyle.BLOCK_COLORS[key].darkened(0.1))
+		_text(Vector2(left, top), _spoil(String(field[1]).get_slice(",", 0) + ":"), UiStyle.BLOCK_COLORS[key].darkened(0.1))
 		var blank := Rect2(left + CAPTION, top - 6, blank_width, LINE - 2)
 		_blanks[key] = blank
 		if key == current:
@@ -137,6 +140,17 @@ func _draw():
 
 	if stamp >= 0.0:
 		draw_seal(self, Vector2(left + 250, foot - 6), 44.0, stamp)
+
+
+## While the terminal glitches, some printed letters turn into junk, others
+## every time the form is drawn. Chosen words stay readable.
+func _spoil(text: String) -> String:
+	if not decree.get("glitch", false):
+		return text
+	var out := ""
+	for letter in text:
+		out += JUNK[randi() % JUNK.length()] if letter != " " and randf() < JUNK_SHARE else letter
+	return out
 
 
 func _text(at: Vector2, text: String, color: Color):

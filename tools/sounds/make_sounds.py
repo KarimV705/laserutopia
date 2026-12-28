@@ -104,6 +104,15 @@ def main():
     loop[:tail] = air[:tail] * np.sqrt(ramp) + air[n:n + tail] * np.sqrt(1 - ramp)
     save("hum", tone + loop * 5, .3)
     save("turn", morning(), .6)
+    # The window hangs: the same scrap of sound over and over, at wrong speeds.
+    parts, at = [], 0.0
+    while at < .95:
+        length = rng.choice([.03, .05, .09])
+        scrap = square(rng.choice([95, 140, 410, 1250]), length) * .5 + low(noise(length), rng.uniform(600, 5000))
+        for _ in range(rng.integers(1, 4)):
+            parts.append((at, np.round(scrap * 4) / 4 * rng.uniform(.4, 1)))
+            at += length + rng.choice([0, 0, .03])
+    save("glitch", mix(1.1, *[p for p in parts if p[0] < 1.0]), .4)
 
 
 def morning():

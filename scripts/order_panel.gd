@@ -6,6 +6,12 @@ extends ModalPanel
 ## turn ends. Fields follow DecreeBook (the order system of the design docs).
 
 const FLY_STEPS := 6
+## Length of the breakdown; the rules change in the middle of it.
+const GLITCH_TIME := 1.1
+
+## The «Сбой» key in the title bar and F9 break the window, to try the glitch
+## out. Until the game decides itself when it happens.
+@export var glitch_debug := true
 
 @onready var form: DecreeForm = %Form
 @onready var seal_button: Button = %SealButton
@@ -18,18 +24,55 @@ var decree: Dictionary = {}
 ## The blank chosen by hand; otherwise the first empty one waits.
 var _chosen := ""
 var _busy := false
+var _glitch: WindowGlitch
 
 
 func _ready():
 	super()
 	form.blank_pressed.connect(_on_blank_pressed)
 	seal_button.pressed.connect(_on_seal_pressed)
+	%GlitchButton.visible = glitch_debug
+	%GlitchButton.pressed.connect(toggle_glitch)
+	_glitch = WindowGlitch.new(card)
+	add_child(_glitch)
 	GameState.energy_changed.connect(_refresh)
 	GameState.orders_changed.connect(_fill_tray)
 	opened.connect(_refresh)
 	opened.connect(_fill_tray)
 	_refresh()
 	_fill_tray()
+
+
+func _unhandled_input(event):
+	if visible and glitch_debug and event is InputEventKey and event.keycode == KEY_F9 and event.pressed and not event.echo:
+		toggle_glitch()
+		get_viewport().set_input_as_handled()
+		return
+	super(event)
+
+
+## The window breaks down and comes back with absurd words to order (DecreeBook
+## .ABSURD), or breaks down once more and is well again.
+func toggle_glitch():
+	if _busy:
+		return
+	_busy = true
+	_glitch.burst(1.0, GLITCH_TIME)
+	Sfx.play("glitch")
+	var tween := create_tween()
+	tween.tween_interval(GLITCH_TIME / 2)
+	tween.tween_callback(func():
+		_chosen = ""
+		decree = DecreeBook.switch_rules(decree, not is_glitched())
+		_refresh())
+	tween.tween_interval(GLITCH_TIME / 2)
+	tween.tween_callback(func():
+		_busy = false
+		_refresh())
+
+
+func is_glitched() -> bool:
+	return decree.get("glitch", false)
 
 
 func arrange(tall: bool, room: Vector2):
@@ -70,6 +113,8 @@ func _waiting() -> String:
 func _refresh():
 	if not is_node_ready():
 		return
+	_glitch.restless = is_glitched()
+	$Card/Frame.title = "Ук▒з.#??" if is_glitched() else "Указ"
 	var waiting := _waiting()
 	form.show_decree(decree, waiting, GameState.decrees_issued + 1)
 
@@ -96,6 +141,8 @@ func _refresh():
 		hint_label.text = "> Энергия на этот ход исчерпана"
 	elif not conflict.is_empty():
 		hint_label.text = "> " + conflict
+	elif is_glitched() and not decree.has("action"):
+		hint_label.text = "> Проверка смысла отключена. Цена та же: 1 ■"
 	elif not decree.has("action"):
 		hint_label.text = "> Выберите действие. Указ стоит 1 энергию ■"
 	elif not complete:
@@ -160,6 +207,9 @@ func _fly(start: Vector2, goal: Vector2, t: float):
 
 
 func _issue(start: Vector2):
+	if is_glitched():
+		# The absurd decree is out: the terminal comes to its senses.
+		_glitch.burst(0.5, 0.4)
 	GameState.add_order(decree)
 	decree = {}
 	_chosen = ""

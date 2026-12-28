@@ -25,9 +25,9 @@ func _init(decree: Dictionary):
 			"place2":
 				word = "→ " + word
 			"exec":
-				word = "Исп. " + word.to_lower()
+				word = "Исп. " + word.left(1).to_lower() + word.substr(1)
 			"vol":
-				word += " " + DecreeBook.ACTIONS[decree["action"]]["vol"]["unit"]
+				word = DecreeBook.volume(decree)
 		_words.append([key, word])
 
 
@@ -62,7 +62,7 @@ func _draw():
 	draw_rect(paper.grow(-0.5), UiStyle.SHADOW, false, 1.0)
 
 	var left := STRIP + PAD
-	_text(Vector2(left, PAD - 2), "УКАЗ № " + Roman.numeral(_decree["number"]), UiStyle.MUTED)
+	_text(Vector2(left, PAD - 2), "УКАЗ № " + Roman.numeral(_decree["number"]) + (" ░▒▓" if _decree.get("glitch", false) else ""), UiStyle.MUTED)
 	draw_rect(Rect2(left, PAD + LINE - 4, paper.size.x - left - PAD, 1), UiStyle.LINE)
 	var columns := _columns()
 	var step := floorf((paper.size.x - left) / columns)
