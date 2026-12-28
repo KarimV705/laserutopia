@@ -79,6 +79,8 @@ const FIRST_RESOURCES := {
 ## Reported values of the empire's resources and their values a turn ago.
 var resources := FIRST_RESOURCES.duplicate()
 var previous_resources := resources.duplicate()
+## The resources when this turn began.
+var _turn_start := resources.duplicate()
 
 ## Caesar's energy: every audit and every decree costs one.
 var energy: int = ENERGY_PER_TURN
@@ -101,8 +103,10 @@ const ROUTINE_REPORTS: Array[Dictionary] = [
 ]
 
 ## Reports waiting for Caesar: {"from", "text"} and, if needed, "effect" (what
-## past orders led to) and "stamp". The first ones are in Chronicle.
-var reports: Array[Dictionary] = Chronicle.FIRST_REPORTS.duplicate()
+## past orders led to), "stamp", "questions" ([{"q", "a"}], free to ask) and
+## "change" (resources it adds when the turn ends). What Caesar has asked is kept
+## in "talk". The first ones are in Chronicle.
+var reports: Array[Dictionary] = Chronicle.FIRST_REPORTS.duplicate(true)
 ## Indexes of the reports already seen.
 var _read_reports := {}
 
@@ -180,8 +184,13 @@ func process_pending_orders():
 
 
 func next_turn():
+	for report in reports:
+		var change: Dictionary = report.get("change", {})
+		for id in change:
+			resources[id] += change[id]
 	_file_turn()
-	previous_resources = resources.duplicate()
+	previous_resources = _turn_start
+	_turn_start = resources.duplicate()
 	process_pending_orders()
 	energy = ENERGY_PER_TURN
 	energy_changed.emit()
@@ -196,7 +205,7 @@ func _file_turn():
 	entry.erase("now")
 	entry["trends"] = {}
 	for info in RESOURCES:
-		entry["trends"][info["id"]] = resource_delta(info["id"])
+		entry["trends"][info["id"]] = resources[info["id"]] - _turn_start[info["id"]]
 	history.append(entry)
 	audits.clear()
 	# A turn Caesar slept through is nothing to look at.
@@ -226,6 +235,13 @@ func mark_report_read(index: int):
 		notices_changed.emit()
 
 
+## Caesar asks about a report: the talk goes into the history with it.
+func log_question(index: int, question: Dictionary):
+	var talk: Array = reports[index].get_or_add("talk", [])
+	if not talk.has(question):
+		talk.append(question)
+
+
 func unread_reports() -> int:
 	return reports.size() - _read_reports.size()
 
@@ -245,10 +261,11 @@ func new_game():
 	_read_reports.clear()
 	resources = FIRST_RESOURCES.duplicate()
 	previous_resources = resources.duplicate()
+	_turn_start = resources.duplicate()
 	pending_orders.clear()
 	decrees_issued = 0
 	orders_changed.emit()
-	reports = Chronicle.FIRST_REPORTS.duplicate()
+	reports = Chronicle.FIRST_REPORTS.duplicate(true)
 	energy = ENERGY_PER_TURN
 	energy_changed.emit()
 	reports_changed.emit()

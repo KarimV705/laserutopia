@@ -45,17 +45,17 @@ func _ready():
 
 func arrange(tall: bool, room: Vector2):
 	var width := minf(room.x, 520.0)
-	set_card_size(Vector2(width, 540))
+	set_card_size(Vector2(width, 570))
 	if paper:
 		_cascade = PILE
-		_card_size = Vector2(minf(440, width - PILE.x * 2 - UiStyle.WINDOW_SHADOW.x), 384)
+		_card_size = Vector2(minf(440, width - PILE.x * 2 - UiStyle.WINDOW_SHADOW.x), 414)
 		_front = Vector2(floorf((width - _card_size.x) / 2 - PILE.x), 22)
 	else:
 		_front = FRONT_TALL if tall else FRONT
 		_card_size = Vector2(minf(440, width - _front.x - UiStyle.WINDOW_SHADOW.x), 360)
-	stack.size = Vector2(width, 410)
-	ScreenLayout.put($Card/Nav, [0.5, -150], [0, 426], [0.5, 150], [0, 466])
-	ScreenLayout.put(%AcceptButton, [0.5, -110], [0, 482], [0.5, 110], [0, 530])
+	stack.size = Vector2(width, 440)
+	ScreenLayout.put($Card/Nav, [0.5, -150], [0, 456], [0.5, 150], [0, 496])
+	ScreenLayout.put(%AcceptButton, [0.5, -110], [0, 512], [0.5, 110], [0, 560])
 	_rebuild()
 
 

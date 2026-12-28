@@ -258,6 +258,19 @@ func build_theme():
 		theme.set_stylebox(state, "ListRow", flat(INK))
 		theme.set_color("font_%s_color" % state, "ListRow", WHITE)
 
+	# A question on a paper report: a frame in violet ink.
+	theme.set_type_variation("InkButton", "Button")
+	var violet: Color = UiStyle.BLOCK_COLORS["action"]
+	for pair in [["normal", UiStyle.PAPER], ["disabled", UiStyle.PAPER], ["hover", UiStyle.TOOLTIP], ["pressed", violet], ["hover_pressed", violet]]:
+		var ink := framed(pair[1], violet)
+		ink.content_margin_top = 5
+		ink.content_margin_bottom = 5
+		theme.set_stylebox(pair[0], "InkButton", ink)
+	for state in ["font_color", "font_hover_color", "font_focus_color", "font_disabled_color"]:
+		theme.set_color(state, "InkButton", violet)
+	for state in ["font_pressed_color", "font_hover_pressed_color"]:
+		theme.set_color(state, "InkButton", WHITE)
+
 	# Icon key: player controls.
 	theme.set_type_variation("IconButton", "Button")
 	theme.set_font("font", "IconButton", dos)

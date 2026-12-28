@@ -3,6 +3,9 @@ extends Control
 ## A report on fan-fold paper: tractor holes down both sides, pale bars behind
 ## the lines, the official's photo, a signature and a rubber stamp. Everything
 ## stands on whole pixels, as if a dot-matrix printer had put it there.
+##
+## A report may have questions for Caesar to ask. The answer is printed on the
+## same sheet in place of the text; «К донесению» goes back.
 
 const STRIP := 24.0
 const PAD := 14.0
@@ -11,6 +14,11 @@ const HOLE := 8.0
 const BAR := Color("e4ebf7")
 const HOLE_COLOR := Color("8f86ad")
 const PHOTO := Vector2(57, 66)
+## Room for the signature and the stamp.
+const FOOT := 66.0
+## Speed of the printed answer, characters per second, and its sound.
+const PRINT_SPEED := 90.0
+const TICK_EVERY := 4
 
 ## Shows the blank other side of the paper while the sheet is folded over.
 var blank := false:
@@ -22,12 +30,16 @@ var blank := false:
 var front := true
 
 var _report: Dictionary
+var _index := 0
+var _page: VBoxContainer
+var _printing: Tween
 var _caption := ""
 var _photo: Texture2D
 
 
 func _init(report: Dictionary, index: int, total: int):
 	_report = report
+	_index = index
 	_caption = "Донесение %d из %d" % [index + 1, total]
 	for official in GameState.OFFICIALS:
 		if String(report["from"]).begins_with(official["name"]):
@@ -44,10 +56,78 @@ func _ready():
 	var post := String(_report["from"]).get_slice(", ", 1) if ", " in _report["from"] else ""
 	if not post.is_empty():
 		_text("Должность: " + post, "SmallText", [0, left], 12 + LINE * 3)
-	var body := _text(GameState.with_name(_report["text"]), "BodyText", [0, left], 12 + LINE * 6)
-	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_page = VBoxContainer.new()
+	_page.mouse_filter = MOUSE_FILTER_IGNORE
+	_page.add_theme_constant_override("separation", UiStyle.SPACE_S)
+	add_child(_page)
+	# Below the photo, if there is one.
+	var top := 12 + LINE * (5 if post.is_empty() and _photo == null else 6)
+	ScreenLayout.put(_page, [0, left], [0, top], [1, -left], [1, -FOOT])
+	_show_report()
+
+
+func _show_report():
+	_clear_page()
+	var text := GameState.with_name(_report["text"])
 	if not String(_report.get("effect", "")).is_empty():
-		body.text += "\n\nИтог ваших указов: " + _report["effect"]
+		text += "\n\nИтог ваших указов: " + _report["effect"]
+	_line(text, "BodyText")
+	for question in _report.get("questions", []):
+		var asked: bool = question in _report.get("talk", [])
+		var key := _key(("√ " if asked else "? ") + question["q"], _ask.bind(question))
+		if asked:
+			key.add_theme_color_override("font_color", UiStyle.MUTED)
+
+
+func _ask(question: Dictionary):
+	var again: bool = question in _report.get("talk", [])
+	GameState.log_question(_index, question)
+	_clear_page()
+	_line("Цезарь: " + question["q"], "SmallText")
+	var answer := _line(question["a"], "BodyText")
+	_key("◄ К донесению", _show_report)
+	if again:
+		return
+	answer.visible_characters = 0
+	_printing = create_tween()
+	var length := answer.text.length()
+	_printing.tween_method(func(count: int):
+		if count / TICK_EVERY > answer.visible_characters / TICK_EVERY:
+			Sfx.play("type")
+		answer.visible_characters = count, 0, length, length / PRINT_SPEED)
+
+
+func _clear_page():
+	if _printing:
+		_printing.kill()
+	for child in _page.get_children():
+		_page.remove_child(child)
+		child.queue_free()
+
+
+func _line(text: String, variation: String) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.theme_type_variation = variation
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.mouse_filter = MOUSE_FILTER_IGNORE
+	_page.add_child(label)
+	return label
+
+
+func _key(text: String, action: Callable) -> Button:
+	var key := Button.new()
+	key.text = text
+	key.theme_type_variation = "InkButton"
+	key.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	key.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	key.focus_mode = FOCUS_NONE
+	key.mouse_default_cursor_shape = CURSOR_POINTING_HAND
+	# Only the sheet on top answers.
+	key.disabled = not front
+	key.pressed.connect(action)
+	_page.add_child(key)
+	return key
 
 
 func report_name() -> String:
