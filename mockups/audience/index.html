@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Лица на аудите</title>
+<style>
+@font-face { font-family: VGA; src: url(vga.ttf); }
+:root { --ink: #18226b; --face: #dcd8e6; --light: #fff; --shade: #8c87a6; --rose: #d6307a; --paper: #fbfaff; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #a9a2c4; color: var(--ink); font: 16px/22px VGA, monospace; -webkit-font-smoothing: none; }
+main { max-width: 1660px; margin: 0 auto; padding: 20px; }
+h1 { font-size: 32px; line-height: 38px; font-weight: normal; margin: 0 0 6px; }
+p { margin: 0 0 14px; max-width: 76ch; }
+.key { font: inherit; color: var(--ink); background: var(--face); border: 2px solid; border-color: var(--light) var(--ink) var(--ink) var(--light); padding: 6px 12px; cursor: pointer; }
+.key[aria-pressed=true] { background: var(--ink); color: #fff; border-color: var(--ink) var(--light) var(--light) var(--ink); }
+.key:focus-visible, .window:focus-within { outline: 2px dotted var(--rose); outline-offset: 2px; }
+.bar { position: sticky; top: 0; z-index: 2; background: #a9a2c4; padding: 8px 0 12px; display: grid; gap: 8px; }
+.row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.row span { min-width: 9ch; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 532px), 1fr)); gap: 20px; }
+.window { background: var(--face); border: 2px solid; border-color: var(--light) var(--ink) var(--ink) var(--light); box-shadow: 6px 6px 0 rgba(24, 34, 107, .22); padding: 3px; }
+.title { background: linear-gradient(90deg, #18226b, #3f86c8); color: #fff; padding: 2px 8px; height: 26px; }
+canvas { display: block; width: 100%; max-width: 1024px; aspect-ratio: 4 / 3; margin: 6px auto; border: 2px solid; border-color: var(--shade) var(--light) var(--light) var(--shade); cursor: zoom-in; }
+.note { padding: 2px 10px 10px; }
+dialog { padding: 0; border: 0; background: none; max-width: none; }
+dialog::backdrop { background: rgba(60, 45, 110, .7); }
+dialog .window { width: min(96vw, 1040px, 120vh); }
+dialog canvas { cursor: zoom-out; }
+</style>
+</head>
+<body>
+<main>
+	<h1>Лица на аудите: цифровая фреска</h1>
+	<p>Фон остаётся пиксельным, лицо написано поверх гладко. Нажмите на картинку, чтобы увеличить. Краски и край можно менять, тогда они меняются у всех вариантов сразу.</p>
+	<div class="bar">
+		<div class="row" id="people"><span>Кто</span></div>
+		<div class="row" id="paints"><span>Краски</span></div>
+		<div class="row" id="edges"><span>Край</span></div>
+	</div>
+	<div class="grid" id="grid"></div>
+	<p id="broken" hidden>Браузер не дал включить WebGL, поэтому макеты не нарисованы. Откройте страницу в другом браузере.</p>
+</main>
+<dialog id="large"><div class="window"><div class="title"></div><canvas width="1024" height="768"></canvas></div></dialog>
+<script src="assets.js"></script>
+<script src="shader.js"></script>
+<script>
+const VARIANTS = [
+	{ title: "1. Фреска", style: 0, paint: 2, edge: 1, note: "Земляные краски на штукатурке, трещины и потёртости. По краям штукатурка осыпалась, под ней виден фон." },
+	{ title: "2. Роспись по стене", style: 1, paint: 1, edge: 0, note: "Лицо написано красками самого места прямо по фону, пиксели фона просвечивают. Самая мягкая врезка." },
+	{ title: "3. Фреска, распадается на пиксели", style: 0, paint: 0, edge: 2, note: "В середине гладкая фреска, к краю она рассыпается на квадраты фона." },
+	{ title: "4. Синопия", style: 2, paint: 2, edge: 0, note: "Недописанная фреска: часть лица в красках, часть осталась подготовительным рисунком." },
+	{ title: "5. Смальта", style: 3, paint: 0, edge: 2, note: "Мозаика из мелких камней, они по очереди ловят свет." },
+	{ title: "6. Лазерная гравюра", style: 4, paint: 1, edge: 0, note: "Лицо вырезано лучом по тёмной штукатурке, луч ещё проходит по нему сверху вниз." },
+];
+const PAINTS = [["Как в варианте", null], ["Холодный мрамор", 0], ["Краски места", 1], ["Земляные", 2]];
+const EDGES = [["Как в варианте", null], ["Мягкий", 0], ["Сколы", 1], ["Пиксели", 2]];
+const state = { face: 0, paint: null, edge: null, since: performance.now() };
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const stage = document.createElement("canvas");
+stage.width = 1024; stage.height = 768;
+const gl = stage.getContext("webgl", { preserveDrawingBuffer: true, antialias: false });
+const place = {}, faces = [];
+let program;
+
+function compile(kind, text) {
+	const shader = gl.createShader(kind);
+	gl.shaderSource(shader, text); gl.compileShader(shader);
+	if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader));
+	return shader;
+}
+async function texture(source, smooth) {
+	const img = new Image(); img.src = source; await img.decode();
+	const t = gl.createTexture(), how = smooth ? gl.LINEAR : gl.NEAREST;
+	gl.bindTexture(gl.TEXTURE_2D, t);
+	gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+	gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img);
+	for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, how], [gl.TEXTURE_MAG_FILTER, how], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]])
+		gl.texParameteri(gl.TEXTURE_2D, k, v);
+	return { t, w: img.width, h: img.height };
+}
+const at = name => gl.getUniformLocation(program, name);
+const rgb = hex => [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
+
+function draw(canvas, variant, now) {
+	const face = FACES[state.face], tex = faces[state.face], scene = SCENES[face.scene];
+	const w = canvas.width, h = canvas.height;
+	gl.viewport(0, 0, w, h);
+	gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, place[face.scene].t); gl.uniform1i(at("scene"), 0);
+	gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tex.t); gl.uniform1i(at("face"), 1);
+	gl.uniform2f(at("canvas"), w, h);
+	gl.uniform2f(at("faceSize"), face.w, face.h);
+	scene.tones.forEach((c, i) => gl.uniform3fv(at("t" + i), rgb(c)));
+	gl.uniform1i(at("style"), variant.style);
+	gl.uniform1i(at("paint"), state.paint ?? variant.paint);
+	gl.uniform1i(at("edge"), state.edge ?? variant.edge);
+	gl.uniform1f(at("time"), calm ? 2 : now / 1000);
+	gl.uniform1f(at("appear"), calm ? 1 : Math.min(1, (now - state.since) / 1100));
+	gl.drawArrays(gl.TRIANGLES, 0, 3);
+	canvas.getContext("2d").drawImage(stage, 0, stage.height - h, w, h, 0, 0, w, h);
+}
+
+function choice(id, items, key) {
+	const row = document.getElementById(id);
+	items.forEach(([text, value]) => {
+		const b = document.createElement("button");
+		b.className = "key"; b.textContent = text; b.setAttribute("aria-pressed", state[key] === value);
+		b.onclick = () => {
+			state[key] = value; if (key === "face") state.since = performance.now();
+			for (const other of row.querySelectorAll("button")) other.setAttribute("aria-pressed", other === b);
+			dirty = true;
+		};
+		row.append(b);
+	});
+}
+let dirty = true, opened = null, seen = new Set();
+const large = document.getElementById("large");
+
+async function main() {
+	if (!gl) { document.getElementById("broken").hidden = false; return; }
+	program = gl.createProgram();
+	gl.attachShader(program, compile(gl.VERTEX_SHADER, "attribute vec2 a; void main() { gl_Position = vec4(a, 0, 1); }"));
+	gl.attachShader(program, compile(gl.FRAGMENT_SHADER, FRAGMENT));
+	gl.linkProgram(program); gl.useProgram(program);
+	gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+	gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+	gl.enableVertexAttribArray(0); gl.bindAttribLocation(program, 0, "a"); gl.vertexAttribPointer(gl.getAttribLocation(program, "a"), 2, gl.FLOAT, false, 0, 0);
+	for (const [name, s] of Object.entries(SCENES)) place[name] = await texture(s.image, false);
+	for (const f of FACES) faces.push(await texture(f.image, true));
+
+	choice("people", FACES.map((f, i) => [f.title, i]), "face");
+	choice("paints", PAINTS, "paint");
+	choice("edges", EDGES, "edge");
+	const watch = new IntersectionObserver(list => list.forEach(e => e.isIntersecting ? seen.add(e.target) : seen.delete(e.target)));
+	const cards = VARIANTS.map(v => {
+		const card = document.createElement("section"); card.className = "window";
+		card.innerHTML = `<div class="title">${v.title}</div><canvas width="1024" height="768" tabindex="0" role="button" aria-label="Увеличить: ${v.title}"></canvas><div class="note">${v.note}</div>`;
+		const canvas = card.querySelector("canvas");
+		canvas.onclick = () => { opened = v; large.querySelector(".title").textContent = v.title; large.showModal(); };
+		canvas.onkeydown = e => { if (e.key === "Enter") canvas.onclick(); };
+		document.getElementById("grid").append(card); watch.observe(canvas);
+		return { canvas, v };
+	});
+	large.onclick = () => large.close();
+	large.onclose = () => { opened = null; };
+	let k = 0;
+	window.drawAll = () => { state.since = -1e5; cards.forEach(c => draw(c.canvas, c.v, 2000)); };
+	(function loop(now) {
+		// One picture a frame is enough: nothing here moves fast.
+		if (opened) draw(large.querySelector("canvas"), opened, now);
+		else { const list = cards.filter(c => seen.has(c.canvas)); if (list.length) draw(list[k % list.length].canvas, list[k++ % list.length].v, now); }
+		requestAnimationFrame(loop);
+	})(performance.now());
+	window.ready = true;
+}
+main().catch(e => { document.body.dataset.error = e.message; console.error("ERROR", e.message); });
+</script>
+</body>
+</html>
