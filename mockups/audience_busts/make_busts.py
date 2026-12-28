@@ -14,9 +14,10 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
-sys.path.insert(0, os.path.join(ROOT, "tools", "portraits"))
+sys.path[:0] = [os.path.join(ROOT, "tools", "portraits"), HERE]
 sys.dont_write_bytecode = True
 import make_portraits as game  # noqa: E402
+import outlines  # noqa: E402
 
 K = 4                      # working pixels for one of the scene
 W, H = 256 * K, 192 * K
@@ -71,6 +72,29 @@ def source(name):
     return v, np.asarray(mask) / 255.0
 
 
+def traced(points, size):
+    big = Image.new("L", (size[0] * 4, size[1] * 4), 0)
+    ImageDraw.Draw(big).polygon([(x * 4 + 2, y * 4 + 2) for x, y in outlines.smooth(points)], fill=255)
+    return (np.asarray(big.resize(size, Image.BOX)) > 127).astype(float)
+
+
+def trimmed(v, mask, deep=4, like=.10):
+    """Takes off what is left of the ground between the locks at the edge."""
+    for _ in range(deep):
+        out = 1 - mask
+        around = blur(v * out, 6) / np.maximum(blur(out, 6), .02)
+        edge = mask * (np.asarray(Image.fromarray((mask * 255).astype(np.uint8)).filter(ImageFilter.MinFilter(3))) < 128)
+        mask = mask * (1 - edge * (np.abs(v - around) < like))
+    return (blur(mask, 1.2) > .5).astype(float)
+
+
+def cutout(name):
+    v, mask = source(name)
+    if name in outlines.HEADS:
+        mask = traced(outlines.HEADS[name], (mask.shape[1], mask.shape[0]))
+    return v, trimmed(v, mask)
+
+
 def even(v, mask, middle=.56, spread=.25):
     """The same light on everybody."""
     inside = v[mask > .5]
@@ -83,17 +107,13 @@ def placed(v, mask, scale, at, spot, stretch=1.0):
     s = 1 / (scale * K)
     data = (s / stretch, 0, at[0] - spot[0] * K * s / stretch, 0, s, at[1] - spot[1] * K * s)
     pics = [Image.fromarray((a * 255).astype(np.uint8)).transform((W, H), Image.AFFINE, data, Image.BICUBIC) for a in (v, mask)]
-    return np.asarray(pics[0]) / 255.0, (blur(np.asarray(pics[1]) / 255.0, 3) > .5).astype(float)
+    return np.asarray(pics[0]) / 255.0, (blur(np.asarray(pics[1]) / 255.0, 4) > .5).astype(float)
 
 
 def head(name, eyes, face):
     """The head with the eyes at height `eyes`; `face` from them to the mouth."""
-    x, y0, y1, jaw = HEADS[name]
-    v, mask = source(name)
-    if jaw:
-        cut = Image.new("L", (mask.shape[1], mask.shape[0]), 0)
-        ImageDraw.Draw(cut).polygon([(0, 0)] + jaw + [(256, 0)], fill=255)
-        mask = mask * (blur(np.asarray(cut) / 255.0, 3) > .5)
+    x, y0, y1, _ = HEADS[name]
+    v, mask = cutout(name)
     return placed(even(v, mask), mask, face / (y1 - y0), (x, y0), (128, eyes))
 
 
@@ -101,6 +121,8 @@ def body(name, top, scale, stretch=1.0):
     """What is under the chin of `name`: the neck begins at height `top`."""
     x, _, _, jaw = HEADS[name]
     v, mask = source(name)
+    if name == "supplier":
+        mask = trimmed(v, traced(outlines.MARBLE, (mask.shape[1], mask.shape[0])), 3)
     chin = max(p[1] for p in jaw)
     cut = Image.new("L", (mask.shape[1], mask.shape[0]), 0)
     ImageDraw.Draw(cut).polygon([(0, mask.shape[0])] + jaw + [(256, mask.shape[0])], fill=255)
@@ -201,39 +223,68 @@ def close(name, _):
     return with_head(base, name, eyes, face)
 
 
-def now(name, _):
+VARIANTS = {"toga": toga, "marble": marble, "herm": herm, "shard": shard, "close": close}
+
+
+# Poses of their own: they stay as they are, only the edge is new.
+POSES = [("scipio_ashamed", "front"), ("engineer_away", "engineer3")]
+
+
+def pose(name):
     pic = Image.open(os.path.join(ROOT, "ui/portraits", name + ".png"))
     out = Image.new("RGBA", (256, 192), (0, 0, 0, 0))
-    out.paste(pic, ((256 - pic.width) // 2, 192 - pic.height), pic)
-    return out
+    out.paste(pic, (256 - pic.width if name == "engineer_away" else (256 - pic.width) // 2, 192 - pic.height), pic)
+    return np.asarray(out.convert("L")) / 255.0, np.asarray(out.getchannel("A")) / 255.0
 
 
-VARIANTS = {"now": now, "toga": toga, "marble": marble, "herm": herm, "shard": shard, "close": close}
+def tiled(a, h=192, w=256):
+    return np.tile(a, (h // a.shape[0] + 1, w // a.shape[1] + 1))[:h, :w]
 
 
-def finish(part):
+def set_in(part, scene):
+    """Dithers the bust and sets it in the scene. The edge crumbles into pixels,
+    and the last ones take the colours of the place."""
     v, mask = part
-    small = Image.fromarray((np.clip(v, 0, 1) * 255).astype(np.uint8)).resize((256, 192), Image.LANCZOS).filter(ImageFilter.UnsharpMask(1.0, 60, 0))
-    out = game.tones(small, game.COLD, 0, 1, 1).convert("RGBA")
-    out.putalpha(Image.fromarray((mask * 255).astype(np.uint8)).resize((256, 192), Image.BOX).point(lambda a: 255 if a > 127 else 0))
+    if v.shape != (192, 256):
+        small = Image.fromarray((np.clip(v, 0, 1) * 255).astype(np.uint8)).resize((256, 192), Image.LANCZOS)
+        small = small.filter(ImageFilter.UnsharpMask(1.0, 60, 0))
+        mask = np.asarray(Image.fromarray((mask * 255).astype(np.uint8)).resize((256, 192), Image.BOX)) / 255.0
+        v = np.asarray(small) / 255.0
+    # The picture goes on below and beside the frame.
+    wide = np.pad(mask, 12, mode="edge")
+    soft = blur(wide, 1.7)[12:-12, 12:-12]
+    far = blur(wide, 3.4)[12:-12, 12:-12]
+    # Beyond the edge the tones of the edge go on, not those of the old ground.
+    core = (mask > .5).astype(float)
+    v = np.where(core > 0, v, np.clip(blur(v * core, 2.5) / np.maximum(blur(core, 2.5), .02), 0, 1))
+    rng = np.random.default_rng(5)
+    grain = np.kron(rng.random((96, 128)), np.ones((2, 2)))
+    bayer = tiled(game.BAYER)
+    inside = soft > .5 + (.55 * bayer + .45 * grain - .5) * .72
+    # Specks that have come off.
+    loose = np.kron(rng.random((96, 128)) > .90, np.ones((2, 2))) > 0
+    inside |= loose & (far > .16) & (far < .5)
+    level = np.clip(np.floor(v * 4 + .5 + (bayer - .5) * .8), 0, 4).astype(int)
+    tone = lambda colours: np.array([[int(c[i:i + 2], 16) for i in (0, 2, 4)] for c in colours], dtype=np.uint8)[level]  # noqa: E731
+    out = np.asarray(Image.open(os.path.join(ROOT, "ui/scenes", scene + ".png")).convert("RGB")).copy()
+    own = far > .52 + bayer * .34
+    out[inside & own] = tone(game.COLD)[inside & own]
+    out[inside & ~own] = tone(game.SCENES[scene][1])[inside & ~own]
     return out
 
 
 def main():
-    for key, make in VARIANTS.items():
-        for name, scene, title in MAIN + OTHER:
-            bust = make(name, title)
-            if not isinstance(bust, Image.Image):
-                bust = finish(bust)
-            pic = Image.open(os.path.join(ROOT, "ui/scenes", scene + ".png")).convert("RGB")
+    keys = sys.argv[2:] or list(VARIANTS) + ["pose"]
+    for key in keys:
+        shown = [(n, s, "") for n, s in POSES] if key == "pose" else MAIN + OTHER
+        for name, scene, title in shown:
+            out = set_in(pose(name) if key == "pose" else VARIANTS[key](name, title), scene)
             if key == "shard":
                 # It hangs in the air: the shadow falls on the ground under it.
                 y, x = np.mgrid[0:192, 0:256]
-                fall = ((x - 128) / 54.0) ** 2 + ((y - 182) / 7.0) ** 2
-                dark = (1.1 - fall) > np.tile(game.BAYER, (48, 64))
-                pic = Image.composite(Image.new("RGB", pic.size, "#18226b"), pic, Image.fromarray((dark * 255).astype(np.uint8)))
-            pic.paste(bust, (0, 0), bust)
-            pic.quantize(64).save(os.path.join(HERE, "img", "%s_%s.png" % (key, name)))
+                fall = 1.1 - ((x - 128) / 54.0) ** 2 - ((y - 182) / 7.0) ** 2
+                out[fall > tiled(game.BAYER)] = (0x18, 0x22, 0x6b)
+            Image.fromarray(out).quantize(64).save(os.path.join(HERE, "img", "%s_%s.png" % (key, name)))
         print(key)
 
 

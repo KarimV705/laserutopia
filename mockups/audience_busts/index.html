@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Посадка сановников</title>
+<title>Выбор посадки сановников</title>
 <style>
 @font-face { font-family: VGA; src: url(vga.ttf); }
 :root { --ink: #18226b; --face: #dcd8e6; --light: #fff; --shade: #8c87a6; --rose: #d6307a; }
@@ -12,17 +12,19 @@ body { margin: 0; background: #a9a2c4; color: var(--ink); font: 16px/22px VGA, m
 main { max-width: 1880px; margin: 0 auto; padding: 20px; }
 h1 { font-size: 32px; line-height: 38px; font-weight: normal; margin: 0 0 6px; }
 p { margin: 0 0 14px; max-width: 80ch; }
-.key { font: inherit; color: var(--ink); background: var(--face); border: 2px solid; border-color: var(--light) var(--ink) var(--ink) var(--light); padding: 8px 14px; cursor: pointer; margin-bottom: 18px; }
-.key[aria-pressed=true] { background: var(--ink); color: #fff; }
-.window { background: var(--face); border: 2px solid; border-color: var(--light) var(--ink) var(--ink) var(--light); box-shadow: 6px 6px 0 rgba(24, 34, 107, .22); padding: 3px; margin-bottom: 24px; }
-.title { background: linear-gradient(90deg, #18226b, #3f86c8); color: #fff; padding: 2px 8px; height: 26px; }
-.window > p { padding: 8px 10px 0; margin: 0 0 8px; }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 232px), 1fr)); gap: 8px; padding: 0 8px 8px; }
+.key { font: inherit; color: var(--ink); background: var(--face); border: 2px solid; border-color: var(--light) var(--ink) var(--ink) var(--light); padding: 6px 12px; cursor: pointer; }
+.window { background: var(--face); border: 2px solid; border-color: var(--light) var(--ink) var(--ink) var(--light); box-shadow: 6px 6px 0 rgba(24, 34, 107, .22); padding: 3px; margin-bottom: 20px; }
+.title { background: linear-gradient(90deg, #18226b, #3f86c8); color: #fff; padding: 2px 8px; min-height: 26px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 10px; padding: 8px; }
 figure { margin: 0; }
-figure.other { display: none; }
-.all figure.other { display: block; }
-img { display: block; width: 100%; image-rendering: pixelated; }
-.shot { display: block; width: 100%; padding: 0; background: none; border: 2px solid; border-color: var(--shade) var(--light) var(--light) var(--shade); cursor: zoom-in; }
+img { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+.shot { position: relative; display: block; width: 100%; padding: 0; background: none; border: 2px solid; border-color: var(--shade) var(--light) var(--light) var(--shade); cursor: zoom-in; }
+.number { position: absolute; left: 0; top: 0; background: var(--ink); color: #fff; font: 32px/36px VGA, monospace; padding: 0 10px; }
+.pick { width: 100%; margin-top: 4px; text-align: left; }
+.pick[aria-pressed=true] { background: var(--rose); color: #fff; border-color: var(--ink) var(--light) var(--light) var(--ink); }
+.chosen .shot { outline: 4px solid var(--rose); outline-offset: -2px; }
+.answer { position: sticky; bottom: 0; background: var(--face); border: 2px solid; border-color: var(--light) var(--ink) var(--ink) var(--light); padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; z-index: 2; }
+.answer output { flex: 1 1 30ch; }
 :focus-visible { outline: 2px dotted var(--rose); outline-offset: 2px; }
 dialog { padding: 0; border: 0; background: none; max-width: none; }
 dialog::backdrop { background: rgba(60, 45, 110, .7); }
@@ -32,37 +34,65 @@ dialog img { cursor: zoom-out; }
 </head>
 <body>
 <main>
-	<h1>Как посадить сановников одинаково</h1>
-	<p>Лица и фоны прежние. У всех вариантов лицо одного размера, а глаза на одной высоте. Нажмите на картинку, чтобы увеличить.</p>
-	<button class="key" id="all" aria-pressed="false">Показать и другие выражения лиц</button>
+	<h1>Выберите посадку для каждого лица</h1>
+	<p>В строке одно лицо в пяти вариантах. Номер вида 3.2 значит: третье лицо, второй вариант. Отметьте по одному в строке, внизу соберётся список, его можно скопировать и прислать. Нажмите на картинку, чтобы увеличить.</p>
 	<div id="list"></div>
+	<div class="answer"><output id="answer" aria-live="polite"></output><button class="key" id="copy">Скопировать</button><button class="key" id="clear">Сбросить</button></div>
 </main>
 <dialog id="large"><div class="window"><div class="title"></div><img alt=""></div></dialog>
 <script>
-const VARIANTS = [
-	["now", "Сейчас", "У кого-то плечи, у кого-то бюст, у кого-то одна голова. Размеры лиц разные."],
-	["toga", "1. Тога", "У всех одинаковые плечи в тоге. Сановники похожи на живых людей, форма одна на всех, как у чиновников."],
-	["marble", "2. Мраморный бюст", "У всех один и тот же срез бюста. Ближе всего к музею и к нынешнему снабженцу."],
-	["herm", "3. Герма с именем", "Голова на каменном столбе, как ставили в Риме. На камне вырезана должность."],
-	["shard", "4. Осколок", "Все стали отбитыми головами, которые висят над землёй. Самый сюрреалистичный."],
-	["close", "5. Крупный план", "Лицо почти во весь кадр, плечи только намечены. Лучше всего видно выражение, но меньше фона."],
-];
-const MAIN = [["scipio", "Сципион"], ["engineer", "Инженер"], ["treasurer", "Казначей"], ["supplier", "Снабженец"], ["propaganda", "Пропаганда"], ["prefect", "Префект Рима"], ["theatre", "Театр"]];
-const OTHER = [["scipio_stern", "Сципион, строгий"], ["engineer_grave", "Инженер, строгий"], ["engineer_glad", "Инженер, весёлый"], ["treasurer_sharp", "Казначей, резкий"], ["treasurer_calm", "Казначей, спокойный"], ["supplier_worried", "Снабженец, встревоженный"], ["supplier_dark", "Снабженец, мрачный"], ["propaganda_aside", "Пропаганда, взгляд в сторону"], ["comedy", "Театр, комедия"]];
-const list = document.getElementById("list"), large = document.getElementById("large");
-for (const [key, title, note] of VARIANTS) {
-	const box = document.createElement("section"); box.className = "window";
-	box.innerHTML = `<div class="title">${title}</div><p>${note}</p><div class="grid"></div>`;
-	for (const [group, other] of [[MAIN, false], [OTHER, true]]) for (const [id, name] of group) {
-		const f = document.createElement("figure"); if (other) f.className = "other";
-		f.innerHTML = `<button class="shot"><img src="img/${key}_${id}.png" width="256" height="192" alt="${title}: ${name}"></button><figcaption>${name}</figcaption>`;
-		f.firstChild.onclick = () => { large.querySelector(".title").textContent = `${title}: ${name}`; large.querySelector("img").src = `img/${key}_${id}.png`; large.showModal(); };
-		box.lastChild.append(f);
-	}
-	list.append(box);
+const VARIANTS = [["toga", "Тога"], ["marble", "Мраморный бюст"], ["herm", "Герма с именем"], ["shard", "Осколок"], ["close", "Крупный план"]];
+const FACES = [["scipio", "Сципион, основной"], ["scipio_stern", "Сципион, строгий"], ["engineer", "Инженер, основной"], ["engineer_grave", "Инженер, строгий"], ["engineer_glad", "Инженер, весёлый"],
+	["treasurer", "Казначей, основной"], ["treasurer_sharp", "Казначей, резкий"], ["treasurer_calm", "Казначей, спокойный"],
+	["supplier", "Снабженец, основной"], ["supplier_worried", "Снабженец, встревоженный"], ["supplier_dark", "Снабженец, мрачный"],
+	["propaganda", "Пропаганда, основной"], ["propaganda_aside", "Пропаганда, взгляд в сторону"], ["prefect", "Префект Рима"], ["theatre", "Театр, маска"], ["comedy", "Театр, комедия"]];
+const POSES = [["scipio_ashamed", "Сципион о потерях"], ["engineer_away", "Инженер отвернулся"]];
+const list = document.getElementById("list"), large = document.getElementById("large"), answer = document.getElementById("answer");
+let chosen = {};
+try { chosen = JSON.parse(localStorage.getItem("busts")) || {}; } catch {}
+
+function picture(file, number, title) {
+	const b = document.createElement("button"); b.className = "shot";
+	b.innerHTML = `<img src="img/${file}.png" width="256" height="192" alt="${number}: ${title}"><span class="number">${number}</span>`;
+	b.onclick = () => { large.querySelector(".title").textContent = `${number}. ${title}`; large.querySelector("img").src = `img/${file}.png`; large.showModal(); };
+	return b;
 }
+function row(title) {
+	const box = document.createElement("section"); box.className = "window";
+	box.innerHTML = `<div class="title">${title}</div><div class="grid"></div>`;
+	list.append(box); return box.lastChild;
+}
+FACES.forEach(([id, name], f) => {
+	const grid = row(`${f + 1}. ${name}`);
+	VARIANTS.forEach(([key, title], v) => {
+		const number = `${f + 1}.${v + 1}`, fig = document.createElement("figure"), pick = document.createElement("button");
+		fig.dataset.face = f; fig.dataset.number = number;
+		pick.className = "key pick"; pick.textContent = `${number} ${title}`;
+		pick.onclick = () => { if (chosen[f] === number) delete chosen[f]; else chosen[f] = number; show(); };
+		fig.append(picture(`${key}_${id}`, number, `${name}, ${title.toLowerCase()}`), pick); grid.append(fig);
+	});
+});
+const poses = row("17 и 18. Особые позы: в общую посадку не помещаются, у них новый только край");
+POSES.forEach(([id, name], i) => { const fig = document.createElement("figure"); fig.append(picture(`pose_${id}`, 17 + i, name), document.createTextNode(name)); poses.append(fig); });
+
+function text() { return Object.keys(chosen).sort((a, b) => a - b).map(f => chosen[f]).join(", "); }
+function show() {
+	for (const fig of document.querySelectorAll("figure[data-face]")) {
+		const on = chosen[fig.dataset.face] === fig.dataset.number;
+		fig.classList.toggle("chosen", on); fig.querySelector(".pick").setAttribute("aria-pressed", on);
+	}
+	const n = Object.keys(chosen).length;
+	answer.textContent = n ? `Выбрано ${n} из ${FACES.length}: ${text()}` : "Пока ничего не выбрано";
+	try { localStorage.setItem("busts", JSON.stringify(chosen)); } catch {}
+}
+document.getElementById("copy").onclick = async e => {
+	try { await navigator.clipboard.writeText(text()); e.target.textContent = "Скопировано"; }
+	catch { getSelection().selectAllChildren(answer); e.target.textContent = "Выделено, нажмите Ctrl+C"; }
+	setTimeout(() => { e.target.textContent = "Скопировать"; }, 1800);
+};
+document.getElementById("clear").onclick = () => { chosen = {}; show(); };
 large.onclick = () => large.close();
-document.getElementById("all").onclick = e => { const on = list.classList.toggle("all"); e.target.setAttribute("aria-pressed", on); };
+show();
 </script>
 </body>
 </html>
