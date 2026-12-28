@@ -2,7 +2,8 @@ class_name DecreeSlip
 extends Control
 ## An issued decree in the «Исходящие» tray: a small copy of DecreeForm with
 ## the number, the words of the decree and the seal. A wide slip sets the words
-## in two columns.
+## in two columns. The history shows its decrees the same way; those from before
+## the player have no number.
 
 const STRIP := 18.0
 const PAD := 10.0
@@ -39,8 +40,23 @@ func _ready():
 	_fit()
 
 
+## Where the second column starts, from the first; 0 for one column. The columns
+## are equal, or the first is as narrow as its words, to keep clear of the seal.
+func _step() -> float:
+	if size.x < TWO_COLUMNS_FROM:
+		return 0.0
+	var widths := [0.0, 0.0]
+	for i in _words.size():
+		widths[i % 2] = maxf(widths[i % 2], _font.get_string_size(_words[i][1], HORIZONTAL_ALIGNMENT_LEFT, -1, UiStyle.TEXT).x)
+	var room: float = size.x - 4 - STRIP - PAD - (SEAL * 2 + 10) - widths[1]
+	var narrow: float = widths[0] + PAD * 2
+	if narrow > room:
+		return 0.0
+	return floorf(clampf((size.x - 4 - STRIP - PAD) / 2, narrow, room))
+
+
 func _columns() -> int:
-	return 2 if size.x >= TWO_COLUMNS_FROM else 1
+	return 2 if _step() > 0 else 1
 
 
 func _fit():
@@ -62,10 +78,10 @@ func _draw():
 	draw_rect(paper.grow(-0.5), UiStyle.SHADOW, false, 1.0)
 
 	var left := STRIP + PAD
-	_text(Vector2(left, PAD - 2), "УКАЗ № " + Roman.numeral(_decree["number"]) + (" ░▒▓" if _decree.get("glitch", false) else ""), UiStyle.MUTED)
+	_text(Vector2(left, PAD - 2), "УКАЗ" + (" № " + Roman.numeral(_decree["number"]) if _decree.has("number") else "") + (" ░▒▓" if _decree.get("glitch", false) else ""), UiStyle.MUTED)
 	draw_rect(Rect2(left, PAD + LINE - 4, paper.size.x - left - PAD, 1), UiStyle.LINE)
 	var columns := _columns()
-	var step := floorf((paper.size.x - left) / columns)
+	var step := _step()
 	for i in _words.size():
 		var at := Vector2(left + step * (i % columns), PAD + LINE * (1 + floori(i / float(columns))))
 		_text(at, _words[i][1], UiStyle.BLOCK_COLORS[_words[i][0]].darkened(0.1))

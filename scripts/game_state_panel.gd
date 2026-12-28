@@ -1,17 +1,20 @@
 extends Panel
 ## Console along the bottom of the screen, in two tiers. Big keys bookend it:
 ## Аудит on the left, Завершить ход on the right. Between them the strip of
-## the empire's resources and Caesar's energy, with the Указ and Донесения
-## tabs on top of it. The turn and date sit in a chip at the top of the screen.
+## the empire's resources and Caesar's energy, with the Указ, Донесения
+## and История tabs on top of it. Badges show where Caesar is needed. The turn and date sit in a chip at the top of the screen.
 
 @onready var order_panel = $"../../../CanvasLayer/OrderPanel"
 @onready var audit_panel = $"../../../CanvasLayer/AuditPanel"
 @onready var news_panel = $"../../../CanvasLayer/NewsPanel"
+@onready var history_panel = $"../../../CanvasLayer/HistoryPanel"
 @onready var resources_row: HBoxContainer = %Resources
 @onready var energy_row: HBoxContainer = %Energy
 
 var _value_labels := {}
 var _delta_labels := {}
+## Key -> its AttentionBadge.
+var _badges := {}
 
 
 func _ready():
@@ -20,20 +23,35 @@ func _ready():
 	%ReportsButton.pressed.connect(func():
 		Sfx.play("printer")
 		news_panel.open())
+	%HistoryButton.pressed.connect(history_panel.open)
 	%NextTurnButton.pressed.connect(_on_next_turn_pressed)
+	for key in [%OrderButton, %ReportsButton, %HistoryButton, %NextTurnButton]:
+		_badges[key] = AttentionBadge.on(key)
 
 	_build_resources()
 	get_viewport().size_changed.connect(_arrange)
 	_arrange()
 	GameState.energy_changed.connect(update_display)
 	GameState.reports_changed.connect(update_display)
+	GameState.orders_changed.connect(_update_badges)
+	GameState.notices_changed.connect(_update_badges)
 	update_display()
 
 	DebugMenu.add("Ход", "Завершить ход", _on_next_turn_pressed)
+	DebugMenu.add("Ход", "Прожить 5 ходов", _debug_turns.bind(5))
 	DebugMenu.add("Ход", "Полная энергия", _debug_energy.bind(GameState.ENERGY_PER_TURN))
 	DebugMenu.add("Ход", "Энергия на нуле", _debug_energy.bind(0))
 	DebugMenu.add("Ресурсы", "Всё +10%", _debug_resources.bind(1.1))
 	DebugMenu.add("Ресурсы", "Всё −10%", _debug_resources.bind(0.9))
+
+
+## Turns with random decrees, some of them absurd, to fill the history.
+func _debug_turns(count: int):
+	for i in count:
+		for j in randi_range(1, GameState.ENERGY_PER_TURN):
+			GameState.add_order(DecreeBook.random(randf() < 0.3))
+		GameState.next_turn()
+	update_display()
 
 
 func _debug_energy(value: int):
@@ -124,7 +142,6 @@ func _on_next_turn_pressed():
 func update_display():
 	%Date.text = GameState.get_date_string()
 	%TurnNumber.text = "Ход " + Roman.numeral(GameState.current_turn)
-	%ReportsButton.text = "Донесения (%d)" % GameState.reports.size()
 
 	for info in GameState.RESOURCES:
 		var id: String = info["id"]
@@ -142,6 +159,16 @@ func update_display():
 			delta_label.theme_type_variation = "DeltaFlat"
 
 	_update_energy()
+	_update_badges()
+
+
+## Leads through the turn: read the reports, then issue decrees, then end it.
+func _update_badges():
+	var unread := GameState.unread_reports()
+	_badges[%ReportsButton].text = str(unread) if unread > 0 else ""
+	_badges[%HistoryButton].text = "!" if GameState.history_unread else ""
+	_badges[%OrderButton].text = "!" if unread == 0 and GameState.energy > 0 and GameState.pending_orders.is_empty() else ""
+	_badges[%NextTurnButton].text = "!" if unread == 0 and GameState.energy == 0 else ""
 
 
 # One square per point of energy: filled while it lasts, hollow once spent.

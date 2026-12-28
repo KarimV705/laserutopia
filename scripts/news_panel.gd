@@ -87,6 +87,10 @@ func _rebuild():
 		_cards[0].gui_input.connect(_on_top_card_input)
 		_cards[0].mouse_default_cursor_shape = Control.CURSOR_DRAG
 
+	# The sheet on top has been seen.
+	if visible and not _order.is_empty():
+		GameState.mark_report_read(_order[0])
+
 	counter.text = "0 / 0"
 	if _order.size() > 0:
 		counter.text = "%d / %d" % [_order[0] + 1, _order.size()]

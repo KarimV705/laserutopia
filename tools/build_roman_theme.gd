@@ -250,6 +250,14 @@ func build_theme():
 	theme.set_stylebox("hover_pressed", "TabButton", tab(FACE_LIGHT, PRESSED))
 	theme.set_stylebox("disabled", "TabButton", tab(FACE, RAISED))
 
+	# A row of a list, as in the Windows 95 Explorer: the chosen one is lapis.
+	theme.set_type_variation("ListRow", "Button")
+	theme.set_stylebox("normal", "ListRow", flat(UiStyle.PAPER))
+	theme.set_stylebox("hover", "ListRow", flat(UiStyle.PAPER_DIM))
+	for state in ["pressed", "hover_pressed"]:
+		theme.set_stylebox(state, "ListRow", flat(INK))
+		theme.set_color("font_%s_color" % state, "ListRow", WHITE)
+
 	# Icon key: player controls.
 	theme.set_type_variation("IconButton", "Button")
 	theme.set_font("font", "IconButton", dos)

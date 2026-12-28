@@ -25,7 +25,7 @@ func _init(provinces := 0):
 		_row("Связь с Капитолием", "есть"),
 		_row("Провинций на карте", str(provinces)),
 		_row("Сановников на службе", str(GameState.OFFICIALS.size())),
-		_row("Донесений не прочитано", str(GameState.reports.size())),
+		_row("Донесений не прочитано", str(GameState.unread_reports())),
 		_row("Пользователь", "опознан" if known else "не опознан"),
 		"",
 		"Приветствуем, %s." % (GameState.caesar_name if known else "незнакомец"),

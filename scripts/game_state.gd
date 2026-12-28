@@ -4,6 +4,8 @@ signal turn_advanced
 signal energy_changed
 signal reports_changed
 signal orders_changed
+## Something was read or became unread: the badges of the console follow it.
+signal notices_changed
 
 const MONTHS_GENITIVE := [
 	"января", "февраля", "марта", "апреля", "мая", "июня",
@@ -61,11 +63,10 @@ const SETTINGS := "user://settings.cfg"
 ## The Roman name the player chose; empty before the first start.
 var caesar_name := ""
 
-var current_turn: int = 1
+const DAYS_PER_TURN := 7
+const FIRST_DATE := {"day": 15, "month": 3, "year": 112}
 
-var current_day: int = 15
-var current_month: int = 3
-var current_year: int = 112
+var current_turn: int = Chronicle.FIRST_TURN
 
 const FIRST_RESOURCES := {
 	"treasury": 1000,
@@ -88,35 +89,6 @@ var pending_orders: Array[Dictionary] = []
 ## Every decree gets the next number, for the whole game.
 var decrees_issued := 0
 
-## Reports waiting for Caesar on the first day: {"from", "text"} and, if needed,
-## "effect" (what past orders led to) and "stamp".
-const FIRST_REPORTS: Array[Dictionary] = [
-	{
-		"from": "Канцелярия",
-		"text": "{name} вступил в должность. Сенат приветствует его и ждёт первых указов.",
-		"stamp": "Принято",
-	},
-	{
-		"from": "Гай Туллий, квестор",
-		"text": "Подати с Нумидии собраны полностью. Расхождение в триста талантов объясняется ошибкой писца. Писец уже наказан.",
-		"stamp": "Проверено",
-	},
-	{
-		"from": "Публий Корнелий, легат",
-		"text": "На лимесе спокойно. Кочевники подходили к лагерю трижды, но всякий раз передумывали. Потерь нет, если не считать обоза.",
-		"stamp": "Срочно",
-	},
-	{
-		"from": "Луций Валерий, префект",
-		"text": "Зерно отгружено. Две баржи утонули, но по ведомостям они дошли, поэтому нехватки нет.",
-		"stamp": "Проверено",
-	},
-	{
-		"from": "Станция в Гарамантиде",
-		"text": "Антенна ловит сигнал неизвестного происхождения. Он повторяется каждую ночь. Просим масла для ламп и указаний.",
-		"stamp": "Секретно",
-	},
-]
 ## Routine papers, two of them with every turn. Placeholder texts: they change
 ## nothing in the game until reports get their own generator.
 const ROUTINE_REPORTS: Array[Dictionary] = [
@@ -128,8 +100,19 @@ const ROUTINE_REPORTS: Array[Dictionary] = [
 	{"from": "Публий Корнелий, легат", "text": "Легион просит сандалии. Прошлая партия оказалась на одну ногу."},
 ]
 
-## Reports produced by the last turn.
-var reports: Array[Dictionary] = FIRST_REPORTS.duplicate()
+## Reports waiting for Caesar: {"from", "text"} and, if needed, "effect" (what
+## past orders led to) and "stamp". The first ones are in Chronicle.
+var reports: Array[Dictionary] = Chronicle.FIRST_REPORTS.duplicate()
+## Indexes of the reports already seen.
+var _read_reports := {}
+
+## Finished turns, the oldest first: {"turn", "reports", "audits", "orders",
+## "trends"}. The turns before the player come from Chronicle.
+var history: Array[Dictionary] = Chronicle.entries()
+## The history has something Caesar has not looked at.
+var history_unread := true
+## Officials summoned this turn.
+var audits: Array[String] = []
 
 
 func _enter_tree():
@@ -178,6 +161,7 @@ func add_order(decree: Dictionary) -> bool:
 
 func process_pending_orders():
 	reports.clear()
+	_read_reports.clear()
 	for order in pending_orders:
 		reports.append(DecreeBook.answer(order))
 
@@ -196,37 +180,75 @@ func process_pending_orders():
 
 
 func next_turn():
+	_file_turn()
 	previous_resources = resources.duplicate()
 	process_pending_orders()
 	energy = ENERGY_PER_TURN
 	energy_changed.emit()
 
 	current_turn += 1
-	current_day += 7
-
-	if current_day > 30:
-		current_day -= 30
-		current_month += 1
-
-	if current_month > 12:
-		current_month = 1
-		current_year += 1
-
 	turn_advanced.emit()
+
+
+## Puts the turn into the history, with what changed since it began.
+func _file_turn():
+	var entry := this_turn()
+	entry.erase("now")
+	entry["trends"] = {}
+	for info in RESOURCES:
+		entry["trends"][info["id"]] = resource_delta(info["id"])
+	history.append(entry)
+	audits.clear()
+	# A turn Caesar slept through is nothing to look at.
+	if not entry["orders"].is_empty() or not entry["audits"].is_empty():
+		history_unread = true
+		notices_changed.emit()
+
+
+## The turn going on, as an entry of the history.
+func this_turn() -> Dictionary:
+	return {
+		"turn": current_turn,
+		"now": true,
+		"reports": reports.duplicate(true),
+		"audits": audits.duplicate(),
+		"orders": pending_orders.duplicate(true),
+	}
+
+
+func log_audit(official: String):
+	audits.append(official)
+
+
+func mark_report_read(index: int):
+	if index < reports.size() and not _read_reports.has(index):
+		_read_reports[index] = true
+		notices_changed.emit()
+
+
+func unread_reports() -> int:
+	return reports.size() - _read_reports.size()
+
+
+func mark_history_read():
+	if history_unread:
+		history_unread = false
+		notices_changed.emit()
 
 
 ## Back to the first day.
 func new_game():
-	current_turn = 1
-	current_day = 15
-	current_month = 3
-	current_year = 112
+	current_turn = Chronicle.FIRST_TURN
+	history = Chronicle.entries()
+	history_unread = true
+	audits.clear()
+	_read_reports.clear()
 	resources = FIRST_RESOURCES.duplicate()
 	previous_resources = resources.duplicate()
 	pending_orders.clear()
 	decrees_issued = 0
 	orders_changed.emit()
-	reports = FIRST_REPORTS.duplicate()
+	reports = Chronicle.FIRST_REPORTS.duplicate()
 	energy = ENERGY_PER_TURN
 	energy_changed.emit()
 	reports_changed.emit()
@@ -237,4 +259,12 @@ func resource_delta(id: String) -> int:
 
 
 func get_date_string() -> String:
-	return "%d %s %d г. новой эры" % [current_day, MONTHS_GENITIVE[current_month - 1], current_year]
+	return date_of_turn(current_turn)
+
+
+## Every month has thirty days here, for the turns before the player as well.
+func date_of_turn(turn: int) -> String:
+	var days: int = (FIRST_DATE["year"] * 12 + FIRST_DATE["month"] - 1) * 30 + FIRST_DATE["day"] - 1
+	days += (turn - Chronicle.FIRST_TURN) * DAYS_PER_TURN
+	var months := floori(days / 30.0)
+	return "%d %s %d г. новой эры" % [days % 30 + 1, MONTHS_GENITIVE[months % 12], floori(months / 12.0)]

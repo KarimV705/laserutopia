@@ -131,6 +131,20 @@ static func is_complete(decree: Dictionary) -> bool:
 	return decree.has("action") and missing(decree).is_empty()
 
 
+## A decree of random words, for tests.
+static func random(glitch := false) -> Dictionary:
+	var decree := {"glitch": true} if glitch else {}
+	while not is_complete(decree):
+		var before := decree.size()
+		for field in fields(decree):
+			if String(decree.get(field[0], "")).is_empty() and not field[2].is_empty():
+				decree = put(decree, field[0], field[2].pick_random())
+				break
+		if decree.size() == before:
+			break
+	return decree
+
+
 ## Why this decree cannot stand beside those already issued this turn, or "".
 static func conflict(decree: Dictionary, issued: Array) -> String:
 	var target := String(decree.get("target", ""))

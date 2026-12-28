@@ -6,6 +6,7 @@
 
 [ext_resource type="Script" uid="uid://b11xdiew1bpou" path="res://scripts/blocker.gd" id="5_8kplt"]
 
+[ext_resource type="PackedScene" path="res://tscn/history_panel.tscn" id="16_history"]
 [ext_resource type="PackedScene" uid="uid://1owsyi01i0hx" path="res://tscn/order_panel.tscn" id="5_g6ans"]
 
 [ext_resource type="Theme" path="res://ui/roman_theme.tres" id="8_theme"]
@@ -3888,6 +3889,14 @@ tooltip_text = "Донесения за прошлый ход"
 theme_type_variation = &"TabButton"
 text = "Донесения"
 
+[node name="HistoryButton" type="Button" parent="WorldMap/UI/GameStatePanel/Tabs"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+layout_mode = 2
+tooltip_text = "Прошлые ходы: донесения, указы, итоги"
+theme_type_variation = &"TabButton"
+text = "История"
+
 [node name="Strip" type="Panel" parent="WorldMap/UI/GameStatePanel"]
 layout_mode = 1
 anchors_preset = -1
@@ -3979,5 +3988,7 @@ script = ExtResource("5_8kplt")
 [node name="AuditPanel" parent="CanvasLayer" instance=ExtResource("12_audit")]
 
 [node name="NewsPanel" parent="CanvasLayer" instance=ExtResource("13_news")]
+
+[node name="HistoryPanel" parent="CanvasLayer" instance=ExtResource("16_history")]
 
 [node name="MenuPanel" parent="CanvasLayer" instance=ExtResource("15_menu")]

@@ -97,6 +97,7 @@ func _update_choose_state():
 func _summon(official: Dictionary):
 	if not GameState.spend_energy():
 		return
+	GameState.log_audit(official["name"])
 
 	portrait_image.texture = load(official["portrait"])
 	portrait_image.material.set_shader_parameter("gathered", 0.0)

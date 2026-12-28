@@ -78,16 +78,8 @@ func _debug_random():
 	open()
 	if _busy:
 		return
-	decree = {"glitch": true} if is_glitched() else {}
+	decree = DecreeBook.random(is_glitched())
 	_chosen = ""
-	while not DecreeBook.is_complete(decree):
-		var before := decree.size()
-		for field in DecreeBook.fields(decree):
-			if String(decree.get(field[0], "")).is_empty() and not field[2].is_empty():
-				decree = DecreeBook.put(decree, field[0], field[2].pick_random())
-				break
-		if decree.size() == before:
-			break
 	_refresh()
 
 

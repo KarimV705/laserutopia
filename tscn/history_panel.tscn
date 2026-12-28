@@ -1,0 +1,133 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/history_panel.gd" id="1_hej4w"]
+[ext_resource type="Theme" path="res://ui/roman_theme.tres" id="2_theme"]
+[ext_resource type="Script" path="res://scripts/win_frame.gd" id="win_frame"]
+
+[node name="HistoryPanel" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("2_theme")
+script = ExtResource("1_hej4w")
+
+[node name="Veil" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"Veil"
+
+[node name="Card" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -430.0
+offset_top = -288.0
+offset_right = 430.0
+offset_bottom = 288.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"Card"
+
+[node name="Frame" type="Control" parent="Card"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("win_frame")
+title = "История"
+icon = "≡"
+
+[node name="CloseButton" type="Button" parent="Card"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -56.0
+offset_top = 16.0
+offset_right = -16.0
+offset_bottom = 56.0
+grow_horizontal = 0
+tooltip_text = "Закрыть"
+theme_type_variation = &"IconButton"
+text = "×"
+
+[node name="Turns" type="Panel" parent="Card"]
+layout_mode = 0
+theme_type_variation = &"DecreeSlot"
+
+[node name="Scroll" type="ScrollContainer" parent="Card/Turns"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 4.0
+offset_top = 4.0
+offset_right = -4.0
+offset_bottom = -4.0
+grow_horizontal = 2
+grow_vertical = 2
+horizontal_scroll_mode = 0
+
+[node name="List" type="VBoxContainer" parent="Card/Turns/Scroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 0
+
+[node name="Page" type="Panel" parent="Card"]
+layout_mode = 0
+theme_type_variation = &"DecreeSlot"
+
+[node name="Scroll" type="ScrollContainer" parent="Card/Page"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 4.0
+offset_top = 4.0
+offset_right = -4.0
+offset_bottom = -4.0
+grow_horizontal = 2
+grow_vertical = 2
+horizontal_scroll_mode = 0
+
+[node name="Nav" type="HBoxContainer" parent="Card"]
+layout_mode = 0
+theme_override_constants/separation = 8
+
+[node name="PrevButton" type="Button" parent="Card/Nav"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(56, 40)
+layout_mode = 2
+tooltip_text = "Предыдущий ход"
+text = "◄"
+
+[node name="Counter" type="Label" parent="Card/Nav"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"BodyText"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="NextButton" type="Button" parent="Card/Nav"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(56, 40)
+layout_mode = 2
+tooltip_text = "Следующий ход"
+text = "►"
