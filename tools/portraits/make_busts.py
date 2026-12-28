@@ -1,10 +1,16 @@
 #!/usr/bin/env python3
-"""Mockups: one stance for all the officials of the audit.
+"""The busts of the audience, all of one size and with the eyes on one line.
 
-    python3 mockups/audience_busts/make_busts.py FOLDER_WITH_FACES
+    python3 tools/portraits/make_busts.py FOLDER_WITH_FACES
 
-Every head is cut out along the jaw, brought to the same size with the eyes on
-the same line, and set on the same base. Then it is dithered as in the game.
+Every head is cut out by hand (outlines.py), brought to the same size and set
+on the base that was chosen for it (CHOICE). The result is dithered to the
+tones of the terminal; its edge crumbles into pixels of the scene behind it.
+Writes ui/portraits/<face>.png, 256x192 like the scene, and shadow.png, which
+lies under those that hang in the air.
+
+The page mockups/audience_busts shows every face on every base:
+    python3 tools/portraits/make_busts.py FOLDER_WITH_FACES mockups
 """
 import os
 import sys
@@ -14,7 +20,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
-sys.path[:0] = [os.path.join(ROOT, "tools", "portraits"), HERE]
+sys.path.insert(0, HERE)
 sys.dont_write_bytecode = True
 import make_portraits as game  # noqa: E402
 import outlines  # noqa: E402
@@ -47,7 +53,14 @@ MAIN = [("scipio", "front", "Сципион"), ("engineer", "engineer1", "Инж
 OTHER = [("scipio_stern", "storm", "Сципион"), ("engineer_grave", "engineer2", "Инженер"), ("engineer_glad", "engineer1", "Инженер"),
          ("treasurer_sharp", "treasury", "Казначей"), ("treasurer_calm", "treasury", "Казначей"), ("supplier_worried", "harbour", "Снабженец"),
          ("supplier_dark", "road", "Снабженец"), ("propaganda_aside", "office", "Пропаганда"), ("comedy", "comedy", "Театр")]
-FOLDER = sys.argv[1]
+FOLDER = sys.argv[1] if len(sys.argv) > 1 else sys.exit(__doc__)
+# The base of every face, chosen by the author on the page of the mockups.
+CHOICE = {
+    "scipio": "shard", "scipio_stern": "marble", "engineer": "toga", "engineer_grave": "marble", "engineer_glad": "shard",
+    "treasurer": "shard", "treasurer_sharp": "shard", "treasurer_calm": "toga", "supplier": "shard", "supplier_worried": "toga",
+    "supplier_dark": "marble", "propaganda": "shard", "propaganda_aside": "marble", "prefect": "toga",
+    "theatre": "mask", "comedy": "mask",
+}
 
 
 def blur(a, r):
@@ -92,7 +105,13 @@ def cutout(name):
     v, mask = source(name)
     if name in outlines.HEADS:
         mask = traced(outlines.HEADS[name], (mask.shape[1], mask.shape[0]))
-    return v, trimmed(v, mask)
+    mask = trimmed(v, mask)
+    if name in MASKS:
+        # The eyes and the mouth are holes: the place is seen through them.
+        dark = Image.fromarray(((blur(v, 1) < .07) * mask * 255).astype(np.uint8))
+        holes = np.asarray(dark.filter(ImageFilter.MinFilter(7)).filter(ImageFilter.MaxFilter(9))) / 255.0
+        mask = mask * (holes < .5)
+    return v, mask
 
 
 def even(v, mask, middle=.56, spread=.25):
@@ -163,17 +182,8 @@ def shoulders(part, wide, slope):
     return v * (1 - .45 * np.clip(far - .55, 0, 1)), mask * ((y > 134 + slope * far ** 2.6 * 60) | (np.abs(x - 128) < 27)) * (far < 1)
 
 
-def actor(eyes, face):
-    """Behind a mask there is a head in the dark."""
-    y, x = np.mgrid[0:H, 0:W] / K
-    r = ((x - 128) / (face * 1.18)) ** 2 + ((y - eyes - face * .15) / (face * 1.55)) ** 2
-    return np.clip(.16 - r * .1, 0, 1), (r < 1).astype(float)
-
-
 def with_head(base, name, eyes, face, shadow=.5):
-    if name in MASKS:
-        base = over(base, actor(eyes, face), shadow)
-    return over(base, head(name, eyes, face), .35 if name in MASKS else shadow)
+    return over(base, head(name, eyes, face), shadow)
 
 
 def toga(name, _):
@@ -195,7 +205,7 @@ def herm(name, title):
     v = np.where((y > 128) & (y < 131), v * .55, v)
     # The name is cut into the stone.
     text = Image.new("L", (W, H), 0)
-    font = ImageFont.truetype(os.path.join(HERE, "vga.ttf"), 16 * K)
+    font = ImageFont.truetype(os.path.join(ROOT, "ui/fonts/PxPlus_IBM_VGA_8x16.ttf"), 16 * K)
     ImageDraw.Draw(text).text((W // 2, 175 * K), title.upper(), font=font, fill=255, anchor="mm")
     letters = np.asarray(text) / 255.0
     lit = np.roll(np.roll(letters, K, 0), K, 1)
@@ -217,13 +227,18 @@ def shard(name, _):
     return with_head(base, name, eyes, face)
 
 
+def mask(name, _):
+    """Only the mask, nobody behind it."""
+    return head(name, 80, 43)
+
+
 def close(name, _):
     eyes, face = 78, 58
     base = shoulders(body("propaganda", eyes + face * 1.42, 1.0, 1.35), 150, .3)
     return with_head(base, name, eyes, face)
 
 
-VARIANTS = {"toga": toga, "marble": marble, "herm": herm, "shard": shard, "close": close}
+VARIANTS = {"mask": mask, "toga": toga, "marble": marble, "herm": herm, "shard": shard, "close": close}
 
 
 # Poses of their own: they stay as they are, only the edge is new.
@@ -231,7 +246,7 @@ POSES = [("scipio_ashamed", "front"), ("engineer_away", "engineer3")]
 
 
 def pose(name):
-    pic = Image.open(os.path.join(ROOT, "ui/portraits", name + ".png"))
+    pic = game.face(FOLDER, *game.FACES[name])
     out = Image.new("RGBA", (256, 192), (0, 0, 0, 0))
     out.paste(pic, (256 - pic.width if name == "engineer_away" else (256 - pic.width) // 2, 192 - pic.height), pic)
     return np.asarray(out.convert("L")) / 255.0, np.asarray(out.getchannel("A")) / 255.0
@@ -241,9 +256,9 @@ def tiled(a, h=192, w=256):
     return np.tile(a, (h // a.shape[0] + 1, w // a.shape[1] + 1))[:h, :w]
 
 
-def set_in(part, scene):
-    """Dithers the bust and sets it in the scene. The edge crumbles into pixels,
-    and the last ones take the colours of the place."""
+def crumbled(part, scene):
+    """The dithered bust. Its edge crumbles into pixels, and the last ones take
+    the colours of the place."""
     v, mask = part
     if v.shape != (192, 256):
         small = Image.fromarray((np.clip(v, 0, 1) * 255).astype(np.uint8)).resize((256, 192), Image.LANCZOS)
@@ -266,26 +281,44 @@ def set_in(part, scene):
     inside |= loose & (far > .16) & (far < .5)
     level = np.clip(np.floor(v * 4 + .5 + (bayer - .5) * .8), 0, 4).astype(int)
     tone = lambda colours: np.array([[int(c[i:i + 2], 16) for i in (0, 2, 4)] for c in colours], dtype=np.uint8)[level]  # noqa: E731
-    out = np.asarray(Image.open(os.path.join(ROOT, "ui/scenes", scene + ".png")).convert("RGB")).copy()
+    out = np.zeros((192, 256, 4), dtype=np.uint8)
     own = far > .52 + bayer * .34
-    out[inside & own] = tone(game.COLD)[inside & own]
-    out[inside & ~own] = tone(game.SCENES[scene][1])[inside & ~own]
-    return out
+    out[..., :3] = np.where(own[..., None], tone(game.COLD), tone(game.SCENES[scene][1]))
+    out[..., 3] = inside * 255
+    out[~inside] = 0
+    return Image.fromarray(out)
+
+
+def shadow():
+    """On the ground under what hangs in the air."""
+    y, x = np.mgrid[0:192, 0:256]
+    dark = 1.1 - ((x - 128) / 54.0) ** 2 - ((y - 182) / 7.0) ** 2 > tiled(game.BAYER)
+    out = np.zeros((192, 256, 4), dtype=np.uint8)
+    out[dark] = (0x18, 0x22, 0x6b, 255)
+    return Image.fromarray(out)
+
+
+def mockups():
+    for name, scene, title in MAIN + OTHER + [(n, s, None) for n, s in POSES]:
+        for key in ["pose"] if title is None else (["mask"] if name in MASKS else [k for k in VARIANTS if k != "mask"]):
+            pic = Image.open(os.path.join(ROOT, "ui/scenes", scene + ".png")).convert("RGB")
+            layers = [shadow()] if key in ("shard", "mask") else []
+            for layer in layers + [crumbled(pose(name) if key == "pose" else VARIANTS[key](name, title), scene)]:
+                pic.paste(layer, (0, 0), layer)
+            pic.quantize(64).save(os.path.join(ROOT, "mockups/audience_busts/img", "%s_%s.png" % (key, name)))
 
 
 def main():
-    keys = sys.argv[2:] or list(VARIANTS) + ["pose"]
-    for key in keys:
-        shown = [(n, s, "") for n, s in POSES] if key == "pose" else MAIN + OTHER
-        for name, scene, title in shown:
-            out = set_in(pose(name) if key == "pose" else VARIANTS[key](name, title), scene)
-            if key == "shard":
-                # It hangs in the air: the shadow falls on the ground under it.
-                y, x = np.mgrid[0:192, 0:256]
-                fall = 1.1 - ((x - 128) / 54.0) ** 2 - ((y - 182) / 7.0) ** 2
-                out[fall > tiled(game.BAYER)] = (0x18, 0x22, 0x6b)
-            Image.fromarray(out).quantize(64).save(os.path.join(HERE, "img", "%s_%s.png" % (key, name)))
-        print(key)
+    if sys.argv[2:] == ["mockups"]:
+        mockups()
+        return
+    out = os.path.join(ROOT, "ui/portraits")
+    for name, scene, title in MAIN + OTHER:
+        crumbled(VARIANTS[CHOICE[name]](name, title), scene).save(os.path.join(out, name + ".png"))
+    for name, scene in POSES:
+        crumbled(pose(name), scene).save(os.path.join(out, name + ".png"))
+    shadow().save(os.path.join(out, "shadow.png"))
+    print(len(CHOICE) + len(POSES), "busts")
 
 
 if __name__ == "__main__":

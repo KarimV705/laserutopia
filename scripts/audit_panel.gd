@@ -54,7 +54,7 @@ func _ready():
 	_audience.add_child(_speech)
 	_label(_answer, _speech, "", "BodyText")
 	_answer.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	ScreenLayout.put(_answer, [0, 14], [0, 10], [1, -14], [1, -10])
+	ScreenLayout.put(_answer, [0, 14], [0, 7], [1, -14], [1, -7])
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_audience.add_child(_scroll)
 	_topics.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -107,13 +107,14 @@ func arrange(tall: bool, room: Vector2):
 	_register.columns = 2 if tall else 4
 	ScreenLayout.put(_register, [0, 16], [0, 72], [1, -16], [1, -52])
 	ScreenLayout.put(_hint, [0, 3], [1, -41], [1, -3], [1, -3])
+	# A tall window gives the post up for the whole picture.
+	_post.visible = not tall
 	if tall:
-		ScreenLayout.put(_frame, [0, 16], [0, 42], [1, -16], [0, 366])
-		ScreenLayout.put(_name, [0, 18], [0, 370], [1, -150], [0, 404])
-		ScreenLayout.put(_post, [0, 18], [0, 404], [1, -16], [0, 422])
-		ScreenLayout.put(_speech, [0, 16], [0, 430], [1, -16], [0, 560])
-		ScreenLayout.put(_scroll, [0, 16], [0, 568], [1, -16], [1, -14])
-		ScreenLayout.put(_back, [1, -136], [0, 372], [1, -16], [0, 404])
+		ScreenLayout.put(_frame, [0, 16], [0, 42], [1, -16], [0, 430])
+		ScreenLayout.put(_name, [0, 18], [0, 434], [1, -150], [0, 468])
+		ScreenLayout.put(_speech, [0, 16], [0, 474], [1, -16], [0, 598])
+		ScreenLayout.put(_scroll, [0, 16], [0, 606], [1, -16], [1, -12])
+		ScreenLayout.put(_back, [1, -136], [0, 436], [1, -16], [0, 468])
 	else:
 		ScreenLayout.put(_frame, [0, 16], [0, 42], [0, 532], [0, 430])
 		ScreenLayout.put(_speech, [0, 16], [0, 438], [0, 532], [1, -16])

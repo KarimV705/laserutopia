@@ -3,11 +3,10 @@
 
     python3 tools/portraits/make_portraits.py FOLDER_WITH_FACES FOLDER_WITH_BACKGROUNDS
 
-Faces are cut out of their backgrounds, and everything is dithered to five
-tones. The results:
-    ui/portraits/<face>.png    the bust for the audience, transparent around it
+Everything is dithered to five tones. The results:
     ui/portraits/id_<who>.png  the photo for the register and the reports
     ui/scenes/<place>.png      the place behind the bust
+The busts themselves are made by make_busts.py, after this.
 Sources are listed in tools/portraits/README.md.
 """
 import os
@@ -160,8 +159,6 @@ def main():
     faces, places = sys.argv[1:]
     for folder in ("portraits", "scenes"):
         os.makedirs(os.path.join(ROOT, "ui", folder), exist_ok=True)
-    for name, spec in FACES.items():
-        face(faces, *spec).save(os.path.join(ROOT, "ui/portraits", name + ".png"))
     for who, (source, (left, top, right)) in IDS.items():
         img = Image.open(os.path.join(faces, source + "-256.png")).convert("RGB")
         bottom = top + (right - left) * img.width * ID[1] / ID[0] / img.height
@@ -177,7 +174,7 @@ def main():
         top = (img.height - SCENE[1]) // 2
         img = img.crop((0, top, SCENE[0], top + SCENE[1]))
         tones(img, colours, black, white).save(os.path.join(ROOT, "ui/scenes", name + ".png"))
-    print(len(FACES), "faces,", len(IDS), "photos,", len(SCENES), "scenes")
+    print(len(IDS), "photos,", len(SCENES), "scenes")
 
 
 if __name__ == "__main__":

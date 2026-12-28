@@ -20,8 +20,12 @@ const LIST := [
 	{"id": "prefect", "name": "Префект Рима", "post": "Порядок в столице", "signs": ["Префект"], "scene": "rome",
 			"hello": "Префект входит и докладывает, что в приёмной спокойно."},
 	{"id": "theatre", "name": "Театр", "post": "Голос народа", "signs": ["Театр"], "scene": "theatre",
-			"hello": "Входит актёр в маске. Лица под ней не видно."},
+			"hello": "Влетает маска. Под ней никого."},
 ]
+
+## Heads and masks that hang in the air over their shadow. The bases are chosen in
+## tools/portraits/make_busts.py.
+const IN_THE_AIR := ["scipio", "engineer_glad", "treasurer", "treasurer_sharp", "supplier", "propaganda", "theatre", "comedy"]
 
 
 static func photo(id: String) -> Texture2D:
