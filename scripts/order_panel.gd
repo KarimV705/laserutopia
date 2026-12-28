@@ -1,151 +1,177 @@
 extends ModalPanel
-## Decree constructor: drag coloured blocks (who / what / where) into three
-## fields in any order, then issue the decree for one energy. Targets are the
-## Roman provinces of Africa and the African lands bordering them.
+## Decree window: a typed form (DecreeForm). Below it are the words for the
+## blank being filled; the chosen word is typed into the form. Press a filled
+## blank to choose again. «Скрепить печатью» stamps the decree, and the sheet
+## flies into the «Исходящие» tray: issued for one energy, carried out when the
+## turn ends. Fields follow DecreeBook (the order system of the design docs).
 
-const BLOCKS := {
-	"subject": ["Легион I", "Легион II", "Легион III", "Легион IV", "Легион V"],
-	"action": ["Атаковать", "Оборонять", "Отступить"],
-}
-const KINDS := ["subject", "action", "target"]
+const FLY_STEPS := 6
 
-@onready var slots: Array[DecreeSlot] = [%Slot1, %Slot2, %Slot3]
-@onready var phrase_label: Label = %PhraseLabel
-@onready var confirm_button: Button = %ConfirmButton
+@onready var form: DecreeForm = %Form
+@onready var seal_button: Button = %SealButton
+@onready var pick_title: Label = %PickTitle
+@onready var words: GridContainer = %Words
+@onready var tray_list: VBoxContainer = %TrayList
 @onready var hint_label: Label = %HintLabel
+
+var decree: Dictionary = {}
+## The blank chosen by hand; otherwise the first empty one waits.
+var _chosen := ""
+var _busy := false
+var _tall := false
 
 
 func _ready():
 	super()
-	for kind in BLOCKS:
-		for text in BLOCKS[kind]:
-			_add_block(kind, text)
-	_build_targets()
-
-	for slot in slots:
-		slot.changed.connect(_on_slot_changed)
-
-	confirm_button.pressed.connect(_on_confirm_pressed)
-	GameState.energy_changed.connect(update_order_display)
-	opened.connect(_build_targets)
-	opened.connect(update_order_display)
-	update_order_display()
+	form.blank_pressed.connect(_on_blank_pressed)
+	seal_button.pressed.connect(_on_seal_pressed)
+	GameState.energy_changed.connect(_refresh)
+	GameState.orders_changed.connect(_fill_tray)
+	opened.connect(_refresh)
+	opened.connect(_fill_tray)
+	_refresh()
+	_fill_tray()
 
 
 func arrange(tall: bool, room: Vector2):
-	set_card_size(Vector2(minf(room.x, 560), minf(room.y, 740)) if tall else Vector2(860, 570))
-	var side := 16.0 if tall else 110.0
-	ScreenLayout.put($Card/Title, [0, 16], [0, 40], [1, -16], [0, 80 if tall else 68])
-	$Card/Title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if tall else TextServer.AUTOWRAP_OFF
-	ScreenLayout.put($Card/Slots, [0, side], [0, 88 if tall else 82], [1, -side], [0, 144 if tall else 138])
-	$Card/Slots.add_theme_constant_override("separation", 8 if tall else 20)
-	ScreenLayout.put($Card/PhraseBar, [0, 16 if tall else 80], [0, 152], [1, -16 if tall else -80], [0, 194])
-	# Wide: three columns side by side. Tall: who, what and where in rows.
-	$Card/Columns.vertical = tall
-	$Card/Columns.alignment = BoxContainer.ALIGNMENT_BEGIN if tall else BoxContainer.ALIGNMENT_CENTER
-	$Card/Columns.add_theme_constant_override("separation", 12 if tall else 24)
-	ScreenLayout.put($Card/Columns, [0, 16 if tall else 48], [0, 206], [1, -16 if tall else -48], [1, -106])
-	%SubjectBlocks.columns = 3 if tall else 1
-	%ActionBlocks.columns = 3 if tall else 1
-	$Card/Columns/Subject.custom_minimum_size.x = 0 if tall else 138
-	$Card/Columns/Action.custom_minimum_size.x = 0 if tall else 138
-	$Card/Columns/Target.size_flags_vertical = SIZE_EXPAND_FILL
-	$Card/Columns/Target/TargetScroll.custom_minimum_size = Vector2(0, 86) if tall else Vector2(440, 86)
-	$Card/Columns/Target/TargetScroll.size_flags_vertical = SIZE_EXPAND_FILL
-	ScreenLayout.put(confirm_button, [0.5, -100], [1, -98], [0.5, 100], [1, -58])
+	_tall = tall
+	var card_size := Vector2(minf(room.x, 560), minf(room.y, 780)) if tall else Vector2(860, minf(room.y, 576))
+	set_card_size(card_size)
+	var form_bottom := 44 + DecreeForm.LINE * 10 + 22
+	if tall:
+		ScreenLayout.put(form, [0, 16], [0, 44], [1, -16], [0, form_bottom])
+		ScreenLayout.put(%Pick, [0, 16], [0, form_bottom + 10], [1, -16], [1, -158])
+		ScreenLayout.put(%Tray, [0, 16], [1, -150], [1, -16], [1, -46])
+	else:
+		ScreenLayout.put(form, [0, 16], [0, 44], [1, -300], [0, form_bottom])
+		ScreenLayout.put(%Pick, [0, 16], [0, form_bottom + 10], [1, -300], [1, -46])
+		ScreenLayout.put(%Tray, [1, -288], [0, 44], [1, -16], [1, -46])
+	# Wide: at the foot of the form, right of the signature. Tall: beside the
+	# tray's title, as the form is too narrow for both.
+	if tall:
+		ScreenLayout.put(seal_button, [1, -200], [1, -146], [1, -20], [1, -106])
+	else:
+		ScreenLayout.put(seal_button, [1, -488], [0, form_bottom - 52], [1, -310], [0, form_bottom - 12])
+	words.columns = 3 if tall else 4
+	# Tall: the slips start below the seal key, which shares the tray's top.
+	$Card/Tray/Scroll.offset_top = 48 if tall else 34
 	ScreenLayout.put(hint_label, [0, 3], [1, -41], [1, -3], [1, -3])
 
 
-func _add_block(kind: String, text: String):
-	var column: Container = get_node("%" + kind.capitalize() + "Blocks")
-	var block := DecreeBlock.create(kind, text)
-	block.picked.connect(_on_block_picked)
-	column.add_child(block)
+func _waiting() -> String:
+	var fields := DecreeBook.fields(decree)
+	for field in fields:
+		if field[0] == _chosen:
+			return _chosen
+	for field in fields:
+		if String(decree.get(field[0], "")).is_empty():
+			return field[0]
+	return ""
 
 
-func _build_targets():
-	var column: Container = %TargetBlocks
-	if column.get_child_count() > 0 or GameState.regions.is_empty():
+func _refresh():
+	if not is_node_ready():
 		return
-	var roman: Array[String] = []
-	var frontier: Array[String] = []
-	var by_node := {}
-	for region in GameState.regions:
-		by_node[String(region.name)] = region
-	for region in GameState.regions:
-		if region.is_roman() and region.playable:
-			roman.append(region.region_name)
-			for neighbour in region.neighbours:
-				var other = by_node.get(neighbour)
-				if other and other.playable and not other.is_roman() and not frontier.has(other.region_name):
-					frontier.append(other.region_name)
-	frontier.sort()
-	for text in roman + frontier:
-		_add_block("target", text)
+	var waiting := _waiting()
+	form.show_decree(decree, waiting, GameState.decrees_issued + 1)
 
-
-func _on_block_picked(data: Dictionary):
-	for slot in slots:
-		if slot.is_empty():
-			slot.set_block(data)
-			return
-	# All fields are taken: replace the last one.
-	slots[-1].set_block(data)
-
-
-func _on_slot_changed():
-	update_order_display()
-
-
-func placed() -> Dictionary:
-	var by_kind := {}
-	for slot in slots:
-		if not slot.is_empty():
-			by_kind[slot.block_data["kind"]] = slot.block_data["text"]
-	return by_kind
-
-
-func is_order_complete() -> bool:
-	var by_kind := placed()
-	for kind in KINDS:
-		if not by_kind.has(kind):
-			return false
-	return true
-
-
-func compose_order_text() -> String:
-	var words: Array[String] = []
-	for slot in slots:
-		words.append(slot.block_data["text"] if not slot.is_empty() else "…")
-	if words.all(func(w): return w == "…"):
-		return "Перетащите блоки в поля указа"
-	return " — ".join(words)
-
-
-func update_order_display():
-	phrase_label.text = compose_order_text()
-	var complete := is_order_complete()
-	var has_energy := GameState.energy > 0
-	confirm_button.disabled = not (complete and has_energy)
-
-	if not has_energy:
-		hint_label.text = "> Энергия на этот ход исчерпана"
-	elif not complete and placed().size() == 3:
-		hint_label.text = "> Нужен один блок каждого цвета: кто, что и где"
+	for child in words.get_children():
+		child.queue_free()
+	var field: Array = []
+	for f in DecreeBook.fields(decree):
+		if f[0] == waiting:
+			field = f
+	if field.is_empty():
+		pick_title.text = "Указ составлен. Нажмите на строку бланка, чтобы исправить её."
 	else:
-		hint_label.text = "> Издание указа стоит 1 энергию ■"
+		pick_title.text = field[1]
+		for word in field[2]:
+			var block := DecreeBlock.create(field[0], word)
+			block.draggable = false
+			block.custom_minimum_size.x = 0
+			block.picked.connect(_on_word_picked.bind(field[0]))
+			words.add_child(block)
+
+	var conflict := DecreeBook.conflict(decree, GameState.pending_orders)
+	var complete := DecreeBook.is_complete(decree)
+	seal_button.disabled = _busy or not complete or not conflict.is_empty() or GameState.energy <= 0
+	if GameState.energy <= 0:
+		hint_label.text = "> Энергия на этот ход исчерпана"
+	elif not conflict.is_empty():
+		hint_label.text = "> " + conflict
+	elif not decree.has("action"):
+		hint_label.text = "> Выберите действие. Указ стоит 1 энергию ■"
+	elif not complete:
+		hint_label.text = "> Осталось указать: " + ", ".join(DecreeBook.missing(decree).map(
+				func(m): return String(m).get_slice(",", 0).to_lower()))
+	else:
+		hint_label.text = "> Указ готов. Скрепите его печатью: 1 энергия ■"
 
 
-func _on_confirm_pressed():
-	if not is_order_complete():
+func _fill_tray():
+	for child in tray_list.get_children():
+		child.queue_free()
+	if GameState.pending_orders.is_empty():
+		var empty := Label.new()
+		empty.text = "Пока пусто. Изданные указы лягут сюда и исполнятся в конце хода."
+		empty.theme_type_variation = "SmallText"
+		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		tray_list.add_child(empty)
 		return
+	for order in GameState.pending_orders:
+		var slip := Label.new()
+		slip.text = "Указ № %s\n%s" % [Roman.numeral(order["number"]), DecreeBook.describe(order)]
+		slip.theme_type_variation = "BodyText"
+		slip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		tray_list.add_child(slip)
 
-	var by_kind := placed()
-	if not GameState.add_order(by_kind["subject"], by_kind["action"], by_kind["target"]):
+
+func _on_blank_pressed(key: String):
+	if _busy:
 		return
+	_chosen = key
+	Sfx.play("select")
+	_refresh()
 
-	Sfx.play("stamp")
-	for slot in slots:
-		slot.clear(false)
-	update_order_display()
-	close()
+
+func _on_word_picked(_data: Dictionary, key: String):
+	if _busy:
+		return
+	decree = DecreeBook.put(decree, key, _data["text"])
+	_chosen = ""
+	_refresh()
+
+
+func _on_seal_pressed():
+	if _busy or not DecreeBook.is_complete(decree):
+		return
+	_busy = true
+	_refresh()
+	# The seal falls in four steps, then the sheet flies into the tray.
+	var tween := create_tween()
+	tween.tween_method(func(t): form.stamp = snappedf(t, 0.25), 0.0, 1.0, 0.3)
+	tween.tween_callback(Sfx.play.bind("stamp"))
+	tween.tween_interval(0.45)
+	tween.tween_callback(Sfx.play.bind("paper"))
+	var start := form.position
+	var goal: Vector2 = %Tray.position + %Tray.size / 2 - form.size * 0.1
+	tween.tween_method(func(t): _fly(start, goal, snappedf(t, 1.0 / FLY_STEPS)), 0.0, 1.0, 0.36)
+	tween.tween_callback(_issue.bind(start))
+
+
+func _fly(start: Vector2, goal: Vector2, t: float):
+	form.scale = Vector2.ONE * lerpf(1.0, 0.2, t)
+	form.position = start.lerp(goal, t).floor()
+	form.modulate.a = 1.0 - t * 0.7
+
+
+func _issue(start: Vector2):
+	GameState.add_order(decree)
+	decree = {}
+	_chosen = ""
+	form.reset()
+	form.scale = Vector2.ONE
+	form.position = start
+	form.modulate.a = 1.0
+	_busy = false
+	_refresh()

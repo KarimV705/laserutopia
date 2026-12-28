@@ -3,6 +3,7 @@ extends Node
 signal turn_advanced
 signal energy_changed
 signal reports_changed
+signal orders_changed
 
 const MONTHS_GENITIVE := [
 	"января", "февраля", "марта", "апреля", "мая", "июня",
@@ -82,7 +83,10 @@ var previous_resources := resources.duplicate()
 var energy: int = ENERGY_PER_TURN
 ## Region nodes of the map, set by WorldMap.
 var regions: Array = []
+## Decrees issued this turn; they are carried out when the turn ends.
 var pending_orders: Array[Dictionary] = []
+## Every decree gets the next number, for the whole game.
+var decrees_issued := 0
 
 ## Reports waiting for Caesar on the first day: {"from", "text"} and, if needed,
 ## "effect" (what past orders led to) and "stamp".
@@ -156,28 +160,29 @@ func spend_energy() -> bool:
 	return true
 
 
-func add_order(subject: String, action: String, target: String) -> bool:
-	if subject.is_empty() or action.is_empty() or target.is_empty():
+## Issues a decree (see DecreeBook) for one energy.
+func add_order(decree: Dictionary) -> bool:
+	if not DecreeBook.is_complete(decree) or not DecreeBook.conflict(decree, pending_orders).is_empty():
 		return false
 
 	if not spend_energy():
 		return false
 
-	pending_orders.append({
-		"subject": subject,
-		"action": action,
-		"target": target
-	})
+	decrees_issued += 1
+	var issued := decree.duplicate()
+	issued["number"] = decrees_issued
+	pending_orders.append(issued)
+	orders_changed.emit()
 	return true
 
 
 func process_pending_orders():
 	reports.clear()
 	for order in pending_orders:
-		print("ОБРАБОТКА ПРИКАЗА: ", order["subject"], " / ", order["action"], " / ", order["target"])
 		reports.append({
-			"from": "Легат, " + order["subject"],
-			"text": "Указ получен: «%s — %s — %s». Приступаем к исполнению." % [order["subject"], order["action"], order["target"]],
+			"from": DecreeBook.reporter(order),
+			"text": "Указ № %s получен: %s. Приступаем к исполнению." % [Roman.numeral(order["number"]), DecreeBook.describe(order)],
+			"stamp": "Принято",
 		})
 
 	if reports.is_empty():
@@ -190,6 +195,7 @@ func process_pending_orders():
 		reports.append(ROUTINE_REPORTS[(current_turn * 2 - 2 + i) % ROUTINE_REPORTS.size()])
 
 	pending_orders.clear()
+	orders_changed.emit()
 	reports_changed.emit()
 
 
@@ -222,6 +228,8 @@ func new_game():
 	resources = FIRST_RESOURCES.duplicate()
 	previous_resources = resources.duplicate()
 	pending_orders.clear()
+	decrees_issued = 0
+	orders_changed.emit()
 	reports = FIRST_REPORTS.duplicate()
 	energy = ENERGY_PER_TURN
 	energy_changed.emit()

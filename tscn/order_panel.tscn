@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://b675mnjkbrbhj" path="res://scripts/order_panel.gd" id="1_hej4w"]
 [ext_resource type="Theme" path="res://ui/roman_theme.tres" id="2_theme"]
-[ext_resource type="Script" path="res://scripts/decree_slot.gd" id="3_slot"]
+[ext_resource type="Script" path="res://scripts/decree_form.gd" id="3_form"]
 [ext_resource type="Script" path="res://scripts/win_frame.gd" id="win_frame"]
 
 [node name="OrderPanel" type="Control"]
@@ -33,9 +33,9 @@ anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
 offset_left = -430.0
-offset_top = -320.0
+offset_top = -288.0
 offset_right = 430.0
-offset_bottom = 320.0
+offset_bottom = 288.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_type_variation = &"Card"
@@ -67,156 +67,107 @@ tooltip_text = "Закрыть"
 theme_type_variation = &"IconButton"
 text = "×"
 
-[node name="Title" type="Label" parent="Card"]
+[node name="Pick" type="Panel" parent="Card"]
+unique_name_in_owner = true
 layout_mode = 0
-offset_top = 42.0
-offset_right = 836.0
-offset_bottom = 70.0
-theme_type_variation = &"BodyText"
-text = "Соберите указ из трёх слов: кто, что и где. Перетащите их в поля или нажмите."
-horizontal_alignment = 1
-vertical_alignment = 1
-offset_left = 24.0
+offset_left = 16.0
+offset_top = 376.0
+offset_right = 560.0
+offset_bottom = 530.0
+theme_type_variation = &"DecreeSlot"
 
-[node name="Subtitle" type="Label" parent="Card"]
-layout_mode = 0
-offset_top = 76.0
-offset_right = 860.0
-offset_bottom = 96.0
+[node name="PickTitle" type="Label" parent="Card/Pick"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 12.0
+offset_top = 8.0
+offset_right = -12.0
+offset_bottom = 28.0
 theme_type_variation = &"HeaderLabel"
-text = "ПОВЕЛЕВАЮ"
-horizontal_alignment = 1
-visible = false
+text_overrun_behavior = 3
 
-[node name="Slots" type="HBoxContainer" parent="Card"]
-layout_mode = 0
-offset_left = 110.0
-offset_top = 82.0
-offset_right = 750.0
-offset_bottom = 138.0
-theme_override_constants/separation = 20
-alignment = 1
-
-[node name="Slot1" type="Panel" parent="Card/Slots"]
-unique_name_in_owner = true
-layout_mode = 2
-script = ExtResource("3_slot")
-
-[node name="Slot2" type="Panel" parent="Card/Slots"]
-unique_name_in_owner = true
-layout_mode = 2
-script = ExtResource("3_slot")
-number = 2
-
-[node name="Slot3" type="Panel" parent="Card/Slots"]
-unique_name_in_owner = true
-layout_mode = 2
-script = ExtResource("3_slot")
-number = 3
-
-[node name="PhraseBar" type="Panel" parent="Card"]
-layout_mode = 0
-offset_left = 80.0
-offset_top = 150.0
-offset_right = 780.0
-offset_bottom = 192.0
-theme_type_variation = &"PhraseBar"
-
-[node name="PhraseLabel" type="Label" parent="Card/PhraseBar"]
-unique_name_in_owner = true
+[node name="Scroll" type="ScrollContainer" parent="Card/Pick"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 12.0
-offset_right = -12.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_type_variation = &"PhraseText"
-horizontal_alignment = 1
-vertical_alignment = 1
-text_overrun_behavior = 3
-
-[node name="Columns" type="BoxContainer" parent="Card"]
-layout_mode = 0
-offset_left = 48.0
-offset_top = 210.0
-offset_right = 812.0
-offset_bottom = 530.0
-theme_override_constants/separation = 24
-alignment = 1
-
-[node name="Subject" type="VBoxContainer" parent="Card/Columns"]
-layout_mode = 2
-theme_override_constants/separation = 6
-
-[node name="Caption" type="Label" parent="Card/Columns/Subject"]
-layout_mode = 2
-theme_type_variation = &"HeaderLabel"
-text = "Кто"
-horizontal_alignment = 1
-
-[node name="SubjectBlocks" type="GridContainer" parent="Card/Columns/Subject"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/h_separation = 6
-theme_override_constants/v_separation = 6
-
-[node name="Action" type="VBoxContainer" parent="Card/Columns"]
-layout_mode = 2
-theme_override_constants/separation = 6
-
-[node name="Caption" type="Label" parent="Card/Columns/Action"]
-layout_mode = 2
-theme_type_variation = &"HeaderLabel"
-text = "Что"
-horizontal_alignment = 1
-
-[node name="ActionBlocks" type="GridContainer" parent="Card/Columns/Action"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/h_separation = 6
-theme_override_constants/v_separation = 6
-
-[node name="Target" type="VBoxContainer" parent="Card/Columns"]
-layout_mode = 2
-theme_override_constants/separation = 6
-
-[node name="Caption" type="Label" parent="Card/Columns/Target"]
-layout_mode = 2
-theme_type_variation = &"HeaderLabel"
-text = "Где"
-horizontal_alignment = 1
-
-[node name="TargetScroll" type="ScrollContainer" parent="Card/Columns/Target"]
-custom_minimum_size = Vector2(440, 262)
-layout_mode = 2
+offset_left = 8.0
+offset_top = 32.0
+offset_right = -8.0
+offset_bottom = -6.0
 horizontal_scroll_mode = 0
 
-[node name="TargetBlocks" type="GridContainer" parent="Card/Columns/Target/TargetScroll"]
+[node name="Words" type="GridContainer" parent="Card/Pick/Scroll"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/h_separation = 6
 theme_override_constants/v_separation = 6
-columns = 3
+columns = 4
+
+[node name="Tray" type="Panel" parent="Card"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 572.0
+offset_top = 44.0
+offset_right = 844.0
+offset_bottom = 530.0
+theme_type_variation = &"DecreeSlot"
+
+[node name="TrayTitle" type="Label" parent="Card/Tray"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 12.0
+offset_top = 8.0
+offset_right = -12.0
+offset_bottom = 28.0
+theme_type_variation = &"HeaderLabel"
+text = "Исходящие"
+
+[node name="Scroll" type="ScrollContainer" parent="Card/Tray"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 12.0
+offset_top = 34.0
+offset_right = -8.0
+offset_bottom = -6.0
+horizontal_scroll_mode = 0
+
+[node name="TrayList" type="VBoxContainer" parent="Card/Tray/Scroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+
+[node name="Form" type="Control" parent="Card"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 16.0
+offset_top = 44.0
+offset_right = 560.0
+offset_bottom = 366.0
+script = ExtResource("3_form")
 
 [node name="HintLabel" type="Label" parent="Card"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_top = 599.0
-offset_right = 857.0
-offset_bottom = 637.0
-theme_type_variation = &"StatusText"
-horizontal_alignment = 0
 offset_left = 3.0
+offset_top = 535.0
+offset_right = 857.0
+offset_bottom = 573.0
+theme_type_variation = &"StatusText"
 
-[node name="ConfirmButton" type="Button" parent="Card"]
+[node name="SealButton" type="Button" parent="Card"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 330.0
-offset_top = 550.0
-offset_right = 530.0
-offset_bottom = 590.0
+offset_left = 380.0
+offset_top = 316.0
+offset_right = 552.0
+offset_bottom = 356.0
 theme_type_variation = &"SealButton"
-text = "Издать указ"
+text = "Скрепить печатью"

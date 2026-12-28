@@ -39,11 +39,14 @@ const ROSE := Color("ff4f9a")
 const ROSE_DEEP := Color("d6307a")
 const GROWTH := Color("1f8f5f")
 const TOOLTIP := Color("ffffe1")
-## Words of a decree: who, what, where.
+## Words of a decree, by field (DecreeBook): what, whom, where, by whom, how much.
 const BLOCK_COLORS := {
-	"subject": Color("c2416f"),
 	"action": Color("5b4bb0"),
-	"target": Color("2f7fc1"),
+	"target": Color("c2416f"),
+	"place": Color("2f7fc1"),
+	"place2": Color("2f7fc1"),
+	"exec": Color("1d7a73"),
+	"vol": Color("8a5a12"),
 }
 ## Words of a Roman name, on the DOS screen of the first start.
 const NAME_COLORS := {
