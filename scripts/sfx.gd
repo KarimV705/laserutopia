@@ -5,7 +5,8 @@ extends Node
 
 const DIR := "res://audio/sfx/%s.wav"
 const NAMES := ["key_down", "key_up", "open", "close", "type", "select", "place",
-		"stamp", "paper", "printer", "beep", "hum", "turn", "glitch"]
+		"stamp", "paper", "printer", "beep", "hum", "turn", "glitch",
+		"laser", "boom", "coin", "march"]
 const SETTINGS := "user://settings.cfg"
 const BUS := &"Sfx"
 const VOICES := 8

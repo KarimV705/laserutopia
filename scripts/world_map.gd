@@ -4,8 +4,10 @@ extends Node2D
 @onready var map_3d: Map3D = $"../Map3D"
 @onready var region_panel = $UI/RegionPanel
 @onready var menu_panel = $"../CanvasLayer/MenuPanel"
+@onready var console = $UI/GameStatePanel
 @onready var blocker = $"../CanvasLayer/Blocker"
 
+var playback: TurnPlayback
 var _boot_layer: CanvasLayer
 
 
@@ -21,7 +23,15 @@ func _ready():
 	region_panel.dismissed.connect(_clear_selection)
 	GameState.regions = regions
 	GameState.borders_changed.connect(_on_borders_changed)
-	GameState.turn_advanced.connect(map_3d.pass_night)
+	GameState.turn_advanced.connect(_on_turn_advanced)
+	playback = TurnPlayback.new(map_3d)
+	var stage := CanvasLayer.new()
+	stage.layer = 3
+	add_child(stage)
+	stage.add_child(playback)
+	console.playback = playback
+	console.turn_shown.connect(_on_turn_shown)
+	playback.changed.connect(console.count)
 	$UI/MenuButton.pressed.connect(menu_panel.open)
 	menu_panel.new_game.connect(_on_new_game)
 	menu_panel.closed.connect(func():
@@ -87,26 +97,62 @@ func _show_debug_menu():
 	DebugMenu.available = $UI.visible and not booting
 
 
-## The frontier moves in the morning light, once the night of the turn is over.
+## A turn without the show (a new game, tests): the map follows at once.
+func _on_turn_advanced():
+	if not playback.playing and console._counting.is_empty():
+		_on_turn_shown()
+
+
 func _on_borders_changed():
-	await get_tree().create_timer(map_3d.NIGHT_TIME * 0.8).timeout
-	var changed: Array = map_3d.update_owners()
-	if changed.is_empty():
-		return
-	Sfx.play("stamp")
+	if console._counting.is_empty():
+		map_3d.update_owners()
+		region_panel.refresh()
+
+
+## The night runs by and it is morning.
+func _on_turn_shown():
+	map_3d.update_owners()
 	region_panel.refresh()
-	if not blocker.visible:
-		map_3d.bring_into(changed[0], region_panel.free_map())
+	map_3d.pass_night()
 
 
 func _add_debug_keys():
 	DebugMenu.add("Карта", "Захватить соседа", _debug_take)
+	DebugMenu.add("Указ", "Анимации всех указов", _debug_show_all)
 	for hour in [["Утро", 0.25], ["Полдень", 0.5], ["Закат", 0.8], ["Ночь", 0.0]]:
 		DebugMenu.add("Сутки", hour[0], func(): map_3d.time_of_day = hour[1])
 	var usual := map_3d.day_length
 	DebugMenu.add("Сутки", "Стоп / пуск времени", func():
 		map_3d.day_length = usual if is_inf(map_3d.day_length) else INF)
 	DebugMenu.add("Имя", "Спросить имя заново", _ask_name.bind(func(): pass))
+
+
+## Every decree there is, acted out without any effect.
+func _debug_show_all():
+	if playback.playing:
+		return
+	var reports := []
+	for action in DecreeBook.ACTIONS.keys() + ["Собрать", "Назначить"]:
+		reports.append(debug_report(action))
+	reports.append({"income": true, "change": Consequences.income(GameState)})
+	console._counting = GameState.resources.duplicate()
+	await playback.play(reports)
+	console._counting = {}
+	console.update_display()
+
+
+## A made-up report on a decree of this kind, for tests.
+func debug_report(action: String) -> Dictionary:
+	var decree := {"glitch": true} if not DecreeBook.ACTIONS.has(action) else {}
+	decree = DecreeBook.put(decree, "action", action)
+	while not DecreeBook.is_complete(decree):
+		for field in DecreeBook.fields(decree):
+			if String(decree.get(field[0], "")).is_empty():
+				decree = DecreeBook.put(decree, field[0], field[2].pick_random() if not field[2].is_empty() else "Африка")
+				break
+	decree["number"] = 1
+	var act := {"lit": randf() < 0.5, "home": "Нумидия", "before": 3, "after": 1}
+	return {"order": decree, "act": act, "stamp": "Исполнено", "change": {"treasury": -100, "support": 2}}
 
 
 ## The weakest province at the frontier falls to Rome.

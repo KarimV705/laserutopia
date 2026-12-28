@@ -113,6 +113,12 @@ def main():
             parts.append((at, np.round(scrap * 4) / 4 * rng.uniform(.4, 1)))
             at += length + rng.choice([0, 0, .03])
     save("glitch", mix(1.1, *[p for p in parts if p[0] < 1.0]), .4)
+    # The decrees at work: a beam, what it hits, a coin, marching boots.
+    t = time(.16)
+    save("laser", fade(np.sign(np.sin(2 * np.pi * (1900 * t - 5200 * t ** 2))) * .5, .06), .2)
+    save("boom", mix(.4, (0, fade(low(noise(.4), 700), .09) * 2), (0, fade(np.sin(2 * np.pi * (80 * time(.3) - 70 * time(.3) ** 2)), .08))), .55)
+    save("coin", mix(.22, (0, fade(square(1320, .06), .03)), (.05, fade(square(1980, .16), .05))), .16)
+    save("march", mix(.42, *[(i * .2, fade(low(noise(.08), 700), .018) * 1.4) for i in range(2)]), .4)
 
 
 def morning():

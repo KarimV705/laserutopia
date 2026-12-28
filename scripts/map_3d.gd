@@ -495,16 +495,19 @@ func _light_seam(seam: Dictionary, limes: bool):
 
 
 ## Provinces have changed hands: their stone takes the tone of the new owner and
-## the frontier moves. Returns the provinces that changed.
-func update_owners() -> Array:
+## the frontier moves. Returns the provinces that changed. With `only` the others
+## wait for their turn.
+func update_owners(only: Array = []) -> Array:
 	var changed := []
 	var roman := {}
 	for region in _slabs:
-		roman[String(region.name)] = region.is_roman()
 		var entry: Dictionary = _slabs[region]
-		if entry.roman == region.is_roman():
+		var waits: bool = not only.is_empty() and not only.has(region)
+		if waits or entry.roman == region.is_roman():
+			roman[String(region.name)] = entry.roman
 			continue
 		entry.roman = region.is_roman()
+		roman[String(region.name)] = entry.roman
 		changed.append(region)
 		create_tween().tween_method(func(tone: Color):
 			entry.tone = tone
@@ -1125,6 +1128,44 @@ func _distance_to_known(at: Vector3) -> float:
 const FOV := 34.0
 ## Where the camera is heading, when it makes room for a window.
 var _glide = null
+## The player does not move the map while the decrees are carried out.
+var locked := false
+
+
+## A point of the map, in map pixels, on the screen.
+func screen_of(point: Vector2) -> Vector2:
+	return camera.unproject_position(Vector3(point.x * PX, SLAB_HEIGHT, point.y * PX))
+
+
+## The outline of a province in map pixels, thinned out.
+func outline_of(region) -> PackedVector2Array:
+	var line := PackedVector2Array()
+	if _slabs.has(region):
+		var way := 1.0e9
+		var shape: PackedVector2Array = _slabs[region].shapes[0]
+		for i in shape.size():
+			way += shape[i].distance_to(shape[i - 1])
+			if way > 26.0:
+				line.append(shape[i])
+				way = 0.0
+	return line
+
+
+## Moves the camera so that the points (map pixels) are inside `free`, a part of
+## the screen.
+func frame(points: Array, free: Rect2):
+	var box := Rect2(points[0], Vector2.ZERO)
+	for p in points:
+		box = box.expand(p)
+	var screen := get_viewport().get_visible_rect().size
+	var tall := 2.0 * tan(deg_to_rad(camera.fov) / 2.0)
+	var span := (box.size + Vector2(330, 230)) * PX
+	var distance := maxf(span.x / (tall * free.size.x / screen.y), span.y / (tall * free.size.y / screen.y))
+	_target_distance = clampf(distance, 13.0, _farthest())
+	var middle := box.get_center() * PX
+	var up := (screen.y / 2.0 - free.get_center().y) / screen.y * tall * _target_distance
+	var aside := (screen.x / 2.0 - free.get_center().x) / screen.y * tall * _target_distance
+	_glide = Vector3(middle.x + aside, 0, middle.y + up)
 
 
 ## A bigger or taller window shows more of the map, not a bigger map: the map
@@ -1229,6 +1270,8 @@ func _zoom(factor: float):
 # --- input ---------------------------------------------------------------
 
 func _blocked() -> bool:
+	if locked:
+		return true
 	var scene := get_tree().current_scene
 	var blocker := scene.get_node_or_null("CanvasLayer/Blocker") if scene else null
 	return blocker != null and blocker.visible

@@ -4,6 +4,9 @@ extends Panel
 ## the empire's resources and Caesar's energy, with the Указ, Донесения
 ## and История tabs on top of it. Badges show where Caesar is needed. The turn and date sit in a chip at the top of the screen.
 
+## The turn is over and its decrees have been shown.
+signal turn_shown
+
 @onready var order_panel = $"../../../CanvasLayer/OrderPanel"
 @onready var audit_panel = $"../../../CanvasLayer/AuditPanel"
 @onready var news_panel = $"../../../CanvasLayer/NewsPanel"
@@ -15,6 +18,10 @@ var _value_labels := {}
 var _delta_labels := {}
 ## Key -> its AttentionBadge.
 var _badges := {}
+## Shows the decrees at work when a turn ends; set by WorldMap.
+var playback: TurnPlayback
+## The numbers on the console while it does: they change one by one.
+var _counting := {}
 
 
 func _ready():
@@ -134,12 +141,34 @@ func _label(text: String, variation: String) -> Label:
 
 
 func _on_next_turn_pressed():
+	if playback == null or playback.playing:
+		return
+	_counting = GameState.resources.duplicate()
+	_update_badges()
 	GameState.next_turn()
+	await playback.play(GameState.reports)
+	_counting = {}
 	Sfx.play("turn")
 	update_display()
+	turn_shown.emit()
+
+
+## A decree has done its work: the numbers follow.
+func count(change: Dictionary):
+	for id in change:
+		_counting[id] = _counting.get(id, 0) + change[id]
+		_value_labels[id].text = str(_counting[id])
+		_delta_labels[id].text = "▲" if change[id] > 0 else "▼"
+		_delta_labels[id].theme_type_variation = "DeltaUp" if change[id] > 0 else "DeltaDown"
+		var blink := create_tween()
+		for alpha in [0.2, 1.0, 0.2, 1.0]:
+			blink.tween_callback(_value_labels[id].set_modulate.bind(Color(1, 1, 1, alpha)))
+			blink.tween_interval(0.1)
 
 
 func update_display():
+	if not _counting.is_empty():
+		return
 	%Date.text = GameState.get_date_string()
 	%TurnNumber.text = "Ход " + Roman.numeral(GameState.current_turn)
 
@@ -164,6 +193,10 @@ func update_display():
 
 ## Leads through the turn: read the reports, then issue decrees, then end it.
 func _update_badges():
+	if not _counting.is_empty():
+		for key in _badges:
+			_badges[key].text = ""
+		return
 	var unread := GameState.unread_reports()
 	_badges[%ReportsButton].text = str(unread) if unread > 0 else ""
 	_badges[%HistoryButton].text = "!" if GameState.history_unread else ""

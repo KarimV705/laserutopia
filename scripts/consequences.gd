@@ -71,10 +71,22 @@ static func describe(change: Dictionary) -> String:
 func _carry_out(order: Dictionary):
 	if order.get("glitch", false):
 		_reports.append(DecreeBook.answer(order))
+		_reports[-1]["order"] = order
 		return
+	# What TurnPlayback needs to act it out: how things stood before.
+	var act := {"lit": _light.has(LEGIONS), "home": "", "before": 0}
+	for region in _state.regions:
+		if region.garrison == order.get("target", ""):
+			act["home"] = region.region_name
+		if region.region_name == order.get("place", ""):
+			act["before"] = region.defence
 	var result := _result(order)
 	_report(DecreeBook.reporter(order), "Указ № %s: %s" % [Roman.numeral(order["number"]), result[0]],
 			result[1], result[2] if result.size() > 2 else "Исполнено")
+	var place = _region(String(order.get("place", "")))
+	act["after"] = place.defence if place else 0
+	_reports[-1]["order"] = order
+	_reports[-1]["act"] = act
 
 
 ## Applies the change, as far as the stores allow, and reports it.
@@ -249,6 +261,7 @@ static func income(state: Node) -> Dictionary:
 
 func _income():
 	_report("Казначей", "Поступления с объектов за неделю получены. Легионы за то же время ели, как обычно.", income(_state), "Проверено")
+	_reports[-1]["income"] = true
 
 
 ## It turns out whether the station can go on.
