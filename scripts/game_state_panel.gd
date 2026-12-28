@@ -29,6 +29,23 @@ func _ready():
 	GameState.reports_changed.connect(update_display)
 	update_display()
 
+	DebugMenu.add("Ход", "Завершить ход", _on_next_turn_pressed)
+	DebugMenu.add("Ход", "Полная энергия", _debug_energy.bind(GameState.ENERGY_PER_TURN))
+	DebugMenu.add("Ход", "Энергия на нуле", _debug_energy.bind(0))
+	DebugMenu.add("Ресурсы", "Всё +10%", _debug_resources.bind(1.1))
+	DebugMenu.add("Ресурсы", "Всё −10%", _debug_resources.bind(0.9))
+
+
+func _debug_energy(value: int):
+	GameState.energy = value
+	GameState.energy_changed.emit()
+
+
+func _debug_resources(factor: float):
+	for id in GameState.resources:
+		GameState.resources[id] = roundi(GameState.resources[id] * factor)
+	update_display()
+
 
 ## Wide: the strip between the two big keys. Tall: tabs, strip, energy and the
 ## big keys under one another, across the whole width.

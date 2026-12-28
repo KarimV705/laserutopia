@@ -21,6 +21,7 @@ config/icon="res://icon.svg"
 
 GameState="*uid://djwm1sha4q8sx"
 Sfx="*res://scripts/sfx.gd"
+DebugMenu="*res://scripts/debug_menu.gd"
 MCPRuntimeServer="*res://addons/godot_mcp_toolkit/runtime/mcp_runtime_server.gd"
 
 [display]

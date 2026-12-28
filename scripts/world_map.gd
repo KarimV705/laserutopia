@@ -22,14 +22,18 @@ func _ready():
 	GameState.regions = regions
 	$UI/MenuButton.pressed.connect(menu_panel.open)
 	menu_panel.new_game.connect(_on_new_game)
-	menu_panel.closed.connect(func(): $UI.visible = true)
+	menu_panel.closed.connect(func():
+		$UI.visible = true
+		_show_debug_menu())
 	_boot(regions.filter(func(region): return region.playable).size())
 	get_viewport().size_changed.connect(_arrange)
 	_arrange()
+	_add_debug_keys()
 
 
 ## The self-test of the machine, then the menu over the bare map, then the game.
 func _boot(provinces: int):
+	DebugMenu.available = false
 	$UI.visible = false
 	blocker.visible = true
 	_boot_layer = CanvasLayer.new()
@@ -48,6 +52,7 @@ func _boot(provinces: int):
 
 ## Covers the screen with the DOS terminal until the player has a name.
 func _ask_name(then: Callable):
+	DebugMenu.available = false
 	if not is_instance_valid(_boot_layer) or _boot_layer.is_queued_for_deletion():
 		_boot_layer = CanvasLayer.new()
 		_boot_layer.layer = 50
@@ -56,7 +61,8 @@ func _ask_name(then: Callable):
 	_boot_layer.add_child(screen)
 	screen.chosen.connect(func():
 		_boot_layer.queue_free()
-		then.call())
+		then.call()
+		_show_debug_menu())
 
 
 ## A new game belongs to a new Caesar, or to the same one if the name stays.
@@ -70,6 +76,22 @@ func skip_boot():
 	_boot_layer.free()
 	blocker.visible = false
 	$UI.visible = true
+	_show_debug_menu()
+
+
+## Only over the game itself: the boot and name screens take every key.
+func _show_debug_menu():
+	var booting := is_instance_valid(_boot_layer) and not _boot_layer.is_queued_for_deletion()
+	DebugMenu.available = $UI.visible and not booting
+
+
+func _add_debug_keys():
+	for hour in [["Утро", 0.25], ["Полдень", 0.5], ["Закат", 0.8], ["Ночь", 0.0]]:
+		DebugMenu.add("Сутки", hour[0], func(): map_3d.time_of_day = hour[1])
+	var usual := map_3d.day_length
+	DebugMenu.add("Сутки", "Стоп / пуск времени", func():
+		map_3d.day_length = usual if is_inf(map_3d.day_length) else INF)
+	DebugMenu.add("Имя", "Спросить имя заново", _ask_name.bind(func(): pass))
 
 
 ## The date: a chip in the middle, or a line across the top of a tall window.

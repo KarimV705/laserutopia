@@ -67,22 +67,6 @@ tooltip_text = "Закрыть"
 theme_type_variation = &"IconButton"
 text = "×"
 
-[node name="GlitchButton" type="Button" parent="Card"]
-unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -96.0
-offset_top = 6.0
-offset_right = -34.0
-offset_bottom = 26.0
-grow_horizontal = 0
-tooltip_text = "Отладка: сломать или починить окно (F9)"
-focus_mode = 0
-theme_type_variation = &"WinClose"
-text = "Сбой"
-
 [node name="Pick" type="Panel" parent="Card"]
 unique_name_in_owner = true
 layout_mode = 0

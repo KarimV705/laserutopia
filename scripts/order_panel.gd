@@ -9,10 +9,6 @@ const FLY_STEPS := 6
 ## Length of the breakdown; the rules change in the middle of it.
 const GLITCH_TIME := 1.1
 
-## The «Сбой» key in the title bar and F9 break the window, to try the glitch
-## out. Until the game decides itself when it happens.
-@export var glitch_debug := true
-
 @onready var form: DecreeForm = %Form
 @onready var seal_button: Button = %SealButton
 @onready var pick_title: Label = %PickTitle
@@ -31,8 +27,8 @@ func _ready():
 	super()
 	form.blank_pressed.connect(_on_blank_pressed)
 	seal_button.pressed.connect(_on_seal_pressed)
-	%GlitchButton.visible = glitch_debug
-	%GlitchButton.pressed.connect(toggle_glitch)
+	DebugMenu.add("Указ", "Сбой окна (F9)", _debug_glitch)
+	DebugMenu.add("Указ", "Случайный указ", _debug_random)
 	_glitch = WindowGlitch.new(card)
 	add_child(_glitch)
 	GameState.energy_changed.connect(_refresh)
@@ -44,7 +40,7 @@ func _ready():
 
 
 func _unhandled_input(event):
-	if visible and glitch_debug and event is InputEventKey and event.keycode == KEY_F9 and event.pressed and not event.echo:
+	if visible and DebugMenu.ENABLED and event is InputEventKey and event.keycode == KEY_F9 and event.pressed and not event.echo:
 		toggle_glitch()
 		get_viewport().set_input_as_handled()
 		return
@@ -69,6 +65,30 @@ func toggle_glitch():
 	tween.tween_callback(func():
 		_busy = false
 		_refresh())
+
+
+# Until the game decides itself when the window breaks.
+func _debug_glitch():
+	open()
+	toggle_glitch()
+
+
+## Fills the form with random words, absurd ones while the window is broken.
+func _debug_random():
+	open()
+	if _busy:
+		return
+	decree = {"glitch": true} if is_glitched() else {}
+	_chosen = ""
+	while not DecreeBook.is_complete(decree):
+		var before := decree.size()
+		for field in DecreeBook.fields(decree):
+			if String(decree.get(field[0], "")).is_empty() and not field[2].is_empty():
+				decree = DecreeBook.put(decree, field[0], field[2].pick_random())
+				break
+		if decree.size() == before:
+			break
+	_refresh()
 
 
 func is_glitched() -> bool:
