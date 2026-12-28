@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://t7hhr1yhxldf"
-path="res://.godot/imported/valerius.png-e925bfea2df99daf22915292214651a1.ctex"
+uid="uid://bselmkk58e5ts"
+path="res://.godot/imported/prefect.png-42a8e5e2eb20619cceed641213a3e5d0.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://ui/portraits/valerius.png"
-dest_files=["res://.godot/imported/valerius.png-e925bfea2df99daf22915292214651a1.ctex"]
+source_file="res://ui/portraits/prefect.png"
+dest_files=["res://.godot/imported/prefect.png-42a8e5e2eb20619cceed641213a3e5d0.ctex"]
 
 [params]
 

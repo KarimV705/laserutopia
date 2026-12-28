@@ -1,7 +1,7 @@
 class_name MapObjects
 ## The strategic objects: one in every province of Africa. Rome gets what an
-## object gives every turn while it holds the province (Consequences), and three
-## of them are the parts of the Great Laser, the aim of the campaign.
+## object gives every turn while it holds the province (Consequences). The aim of
+## the campaign is to "free" all the provinces.
 ##
 ## Province node name →
 ##   kind     what MapBuildings models
@@ -11,7 +11,6 @@ class_name MapObjects
 ##   label    where the middle of the name stands from there, if not under it
 ##   gives    resources a turn, by the ids of GameState.RESOURCES
 ##   defence  strength the legions have to break before the province falls
-##   part     true for a part of the Great Laser
 ## The names, the gifts and the defences are drafts.
 
 const ITEMS := {
@@ -27,13 +26,13 @@ const ITEMS := {
 	"LibyaInterior": {"kind": "oasis", "name": "Оазис Аммона", "at": Vector2(2990, 1680), "gives": {"food": 4}, "defence": 2},
 	"Meroe": {"kind": "forge", "name": "Плавильни Мероэ", "at": Vector2(3465, 1905), "gives": {"production": 4}, "defence": 4},
 	# --- deeper ---
-	"Deserta": {"kind": "mirrors", "name": "Зеркала пустыни", "at": Vector2(1690, 1725), "gives": {"power": 10}, "defence": 5, "part": true},
-	"Axum": {"kind": "obelisk", "name": "Поющий обелиск", "at": Vector2(3880, 2520), "gives": {"support": 2}, "defence": 5, "part": true},
+	"Deserta": {"kind": "mirrors", "name": "Зеркала пустыни", "at": Vector2(1690, 1725), "gives": {"power": 10}, "defence": 5},
+	"Axum": {"kind": "obelisk", "name": "Поющий обелиск", "at": Vector2(3880, 2520), "gives": {"support": 2}, "defence": 5},
 	"Nigritia": {"kind": "gold", "name": "Золотые прииски", "at": Vector2(2068, 2176), "gives": {"treasury": 120}, "defence": 4},
 	"Agisymba": {"kind": "salt", "name": "Соляные копи", "at": Vector2(2493, 2370), "gives": {"treasury": 40, "food": 2}, "defence": 4},
 	"Azania": {"kind": "dam", "name": "Плотина Лунных гор", "at": Vector2(3448, 3330), "gives": {"power": 6, "food": 2}, "defence": 5},
 	"SilvaMagna": {"kind": "tree", "name": "Янтарное дерево", "at": Vector2(2240, 3045), "gives": {"power": 5}, "defence": 6},
-	"FinisTerrae": {"kind": "diamond", "name": "Алмазный глаз", "at": Vector2(3010, 4060), "gives": {"treasury": 100}, "defence": 7, "part": true},
+	"FinisTerrae": {"kind": "diamond", "name": "Алмазный глаз", "at": Vector2(3010, 4060), "gives": {"treasury": 100}, "defence": 7},
 }
 
 
@@ -41,7 +40,3 @@ const ITEMS := {
 static func of(node: String) -> Dictionary:
 	return ITEMS.get(node, {})
 
-
-## How many parts of the Great Laser there are.
-static func parts() -> int:
-	return ITEMS.values().filter(func(item): return item.get("part", false)).size()

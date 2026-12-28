@@ -24,40 +24,6 @@ const RESOURCES := [
 	{"id": "support", "name": "Поддержка населения"},
 ]
 
-## Officials Caesar can summon for an audit.
-const OFFICIALS := [
-	{
-		"name": "Луций Валерий",
-		"portrait": "res://ui/portraits/valerius.png",
-		"post": "Префект анноны, ведает снабжением",
-		"topics": [
-			{"q": "Доложи о запасах зерна.", "a": "Амбары полны, Цезарь. Ну, почти полны. По ведомостям — полны."},
-			{"q": "Почему легионы жалуются на голод?", "a": "Клевета завистников. Обозы ушли вовремя, я лично подписал бумаги."},
-			{"q": "Кто ведёт твои счета?", "a": "Мой племянник. Человек кристальной честности."},
-		],
-	},
-	{
-		"name": "Публий Корнелий",
-		"portrait": "res://ui/portraits/cornelius.png",
-		"post": "Легат, командует легионами",
-		"topics": [
-			{"q": "Как идёт кампания в Африке?", "a": "Согласно плану. Противник отступает, наши потери умеренные."},
-			{"q": "Сколько у тебя людей на самом деле?", "a": "Ровно столько, сколько в списках. Даже немного больше."},
-			{"q": "Готов ли ты к наступлению?", "a": "Легионы рвутся в бой, Цезарь. Дайте приказ — и Нумидия наша."},
-		],
-	},
-	{
-		"name": "Гай Туллий",
-		"portrait": "res://ui/portraits/tullius.png",
-		"post": "Квестор, хранит казну",
-		"topics": [
-			{"q": "Сколько денег в казне?", "a": "Достаточно, чтобы не беспокоить вас цифрами, Цезарь."},
-			{"q": "Куда ушли подати с Нумидии?", "a": "На нужды армии. И на мост. Мост очень важен."},
-			{"q": "Покажи мне книги.", "a": "Разумеется. Сразу после ремонта архива — там случился пожар."},
-		],
-	},
-]
-
 const ENERGY_PER_TURN: int = 3
 
 const SETTINGS := "user://settings.cfg"
@@ -96,17 +62,17 @@ var decrees_issued := 0
 ## Routine papers, one of them with every turn. Placeholder texts: they change
 ## nothing in the game until reports get their own generator.
 const ROUTINE_REPORTS: Array[Dictionary] = [
-	{"from": "Гай Туллий, квестор", "text": "Мост почти достроен. Просим ещё столько же, чтобы достроить его окончательно.", "stamp": "Срочно"},
-	{"from": "Публий Корнелий, легат", "text": "Учения прошли успешно. Условный противник сдался, настоящий на учения не явился."},
-	{"from": "Луций Валерий, префект", "text": "Мыши в амбарах побеждены. Просим закупить зерно взамен израсходованного в ходе победы.", "stamp": "Проверено"},
+	{"from": "Казначей", "text": "Мост почти достроен. Просим ещё столько же, чтобы достроить его окончательно.", "stamp": "Срочно"},
+	{"from": "Сципион, генеральный штаб", "text": "Учения прошли успешно. Условный противник сдался, настоящий на учения не явился."},
+	{"from": "Снабжение", "text": "Мыши в амбарах побеждены. Просим закупить зерно взамен израсходованного в ходе победы.", "stamp": "Проверено"},
 	{"from": "Станция в Гарамантиде", "text": "Сигнал стал громче. Верблюды отказываются подходить к антенне.", "stamp": "Секретно"},
-	{"from": "Гай Туллий, квестор", "text": "Проверка казны завершена. Проверяющий повышен в должности и переведён в другую провинцию.", "stamp": "Проверено"},
-	{"from": "Публий Корнелий, легат", "text": "Легион просит сандалии. Прошлая партия оказалась на одну ногу."},
+	{"from": "Казначей", "text": "Проверка казны завершена. Проверяющий повышен в должности и переведён в другую провинцию.", "stamp": "Проверено"},
+	{"from": "Сципион, генеральный штаб", "text": "Легион просит сандалии. Прошлая партия оказалась на одну ногу."},
 ]
 
-## Reports waiting for Caesar: {"from", "text"} and, if needed, "effect" (what
-## past orders led to), "stamp" and "questions" ([{"q", "a"}], free to ask).
-## What Caesar has asked is kept in "talk". The first ones are in Chronicle.
+## Reports waiting for Caesar: {"from", "text"} and, if needed, "change" (what
+## has become of the resources, shown as icons) and "stamp". The first ones are
+## in Chronicle.
 var reports: Array[Dictionary] = Chronicle.FIRST_REPORTS.duplicate(true)
 ## Indexes of the reports already seen.
 var _read_reports := {}
@@ -121,8 +87,8 @@ var history_unread := true
 const FIRST_ISOLATED: Array[String] = [Consequences.STATION]
 var isolated: Array[String] = FIRST_ISOLATED.duplicate()
 var station_runs := true
-## Officials summoned this turn.
-var audits: Array[String] = []
+## Audiences of this turn: {"name", "talk": [{"q", "a"}]}.
+var audits: Array[Dictionary] = []
 
 
 func _enter_tree():
@@ -202,10 +168,15 @@ func next_turn():
 	turn_advanced.emit()
 
 
-## Parts of the Great Laser in Roman hands.
-func laser_parts() -> int:
+## The provinces beyond the frontier that Rome can reach.
+func frontier() -> Array:
+	var near := {}
+	for region in regions:
+		if region.is_roman() and region.playable:
+			for node in region.neighbours:
+				near[node] = true
 	return regions.filter(func(region):
-		return region.is_roman() and MapObjects.of(region.name).get("part", false)).size()
+		return region.playable and not region.is_roman() and near.has(String(region.name)))
 
 
 ## Puts the turn into the history, with what changed since it began.
@@ -229,13 +200,13 @@ func this_turn() -> Dictionary:
 		"turn": current_turn,
 		"now": true,
 		"reports": reports.duplicate(true),
-		"audits": audits.duplicate(),
+		"audits": audits.duplicate(true),
 		"orders": pending_orders.duplicate(true),
 	}
 
 
 func log_audit(official: String):
-	audits.append(official)
+	audits.append({"name": official, "talk": []})
 
 
 func mark_report_read(index: int):
@@ -244,11 +215,10 @@ func mark_report_read(index: int):
 		notices_changed.emit()
 
 
-## Caesar asks about a report: the talk goes into the history with it.
-func log_question(index: int, question: Dictionary):
-	var talk: Array = reports[index].get_or_add("talk", [])
-	if not talk.has(question):
-		talk.append(question)
+## The talk with the official goes into the history.
+func log_question(q: String, a: String):
+	if not audits.is_empty() and not audits[-1]["talk"].any(func(line): return line["q"] == q):
+		audits[-1]["talk"].append({"q": q, "a": a})
 
 
 func unread_reports() -> int:

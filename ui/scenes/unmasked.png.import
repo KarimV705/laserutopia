@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://k4uly5lm7amo"
-path="res://.godot/imported/cornelius.png-0374df54a8a75f1ec8354bad37e24432.ctex"
+uid="uid://dpt2cbo8rxg5d"
+path="res://.godot/imported/unmasked.png-65a8582ab49d96bf1a53ea3a436a8cf6.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://ui/portraits/cornelius.png"
-dest_files=["res://.godot/imported/cornelius.png-0374df54a8a75f1ec8354bad37e24432.ctex"]
+source_file="res://ui/scenes/unmasked.png"
+dest_files=["res://.godot/imported/unmasked.png-65a8582ab49d96bf1a53ea3a436a8cf6.ctex"]
 
 [params]
 

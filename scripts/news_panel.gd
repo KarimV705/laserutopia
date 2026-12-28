@@ -146,13 +146,9 @@ func _make_card(index: int, front: bool) -> Panel:
 	var body := _add_label(box, GameState.with_name(report["text"]), "TerminalText", false)
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 
-	if not String(report.get("effect", "")).is_empty():
-		var rule := HSeparator.new()
-		rule.theme_type_variation = "TerminalRule"
-		rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		box.add_child(rule)
-		_add_label(box, "Ваши прошлые действия привели к:", "TerminalSmall", false)
-		_add_label(box, report["effect"], "TerminalTitle", false)
+	if report.has("change"):
+		box.add_child(ChangeRow.new(report["change"]))
+		box.move_child(box.get_child(-1), 1)
 
 	return card_node
 

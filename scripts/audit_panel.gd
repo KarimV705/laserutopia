@@ -1,137 +1,192 @@
 extends ModalPanel
-## Audit: pick an official to summon (costs one energy), the window turns
-## to the audience: portrait, name, post and topics to talk about.
+## Audit: the register of the officials with their photos; summoning one costs an
+## energy. Then the audience: the official before his place (AudienceScene), what
+## he says under it, and the questions Caesar may ask (Officials).
 
 ## Speed of the answers typed on the screen, characters per second.
 const TYPE_SPEED := 70.0
 ## One tick of sound for so many characters.
 const TICK_EVERY := 4
-## How long the bust takes to gather on the screen.
-const GATHER_TIME := 0.9
-const PORTRAIT_SHADER := preload("res://shaders/portrait.gdshader")
 
-@onready var choose_page: Control = %ChoosePage
-@onready var audience_page: Control = %AudiencePage
-@onready var officials_list: VBoxContainer = %OfficialsList
-@onready var choose_hint: Label = %ChooseHint
-@onready var portrait_image: TextureRect = %PortraitImage
-@onready var official_name: Label = %OfficialName
-@onready var official_post: Label = %OfficialPost
-@onready var topics_list: VBoxContainer = %TopicsList
-@onready var answer_label: Label = %AnswerLabel
+var _choose := Control.new()
+var _audience := Control.new()
+var _title := Label.new()
+var _register := GridContainer.new()
+var _hint := Label.new()
+var _scene := AudienceScene.new()
+var _frame := Panel.new()
+var _name := Label.new()
+var _post := Label.new()
+var _speech := Panel.new()
+var _answer := Label.new()
+var _scroll := ScrollContainer.new()
+var _topics := VBoxContainer.new()
+var _back := Button.new()
 
-var _official_buttons: Array[Button] = []
-var _posts: Array[Label] = []
+var _official := {}
 var _typing: Tween
 
 
 func _ready():
 	super()
-	for official in GameState.OFFICIALS:
-		# A row of the staff register: the bust and the name on the left, the post
-		# on the right.
-		var button := Button.new()
-		button.text = official["name"]
-		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		button.custom_minimum_size = Vector2(0, 100)
-		button.icon = load(official["portrait"])
-		button.add_theme_constant_override("h_separation", UiStyle.SPACE_L)
-		var post := Label.new()
-		post.text = official["post"]
-		post.theme_type_variation = "RowNote"
-		post.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		post.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		post.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		post.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		button.add_child(post)
-		_posts.append(post)
-		button.pressed.connect(_summon.bind(official))
-		officials_list.add_child(button)
-		_official_buttons.append(button)
+	for page in [_choose, _audience]:
+		page.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		card.add_child(page)
+	card.move_child(card.get_node("CloseButton"), -1)
 
-	portrait_image.material = ShaderMaterial.new()
-	portrait_image.material.shader = PORTRAIT_SHADER
-	portrait_image.material.set_shader_parameter("screen_color", UiStyle.INK)
+	_label(_title, _choose, "Кого вызвать на аудит?", "BodyText")
+	_register.add_theme_constant_override("h_separation", UiStyle.SPACE_M)
+	_register.add_theme_constant_override("v_separation", UiStyle.SPACE_M)
+	_choose.add_child(_register)
+	for official in Officials.LIST:
+		_register.add_child(_entry(official))
+	_label(_hint, _choose, "", "StatusText")
 
-	opened.connect(_show_choose_page)
-	GameState.energy_changed.connect(_update_choose_state)
+	_frame.theme_type_variation = "Parchment"
+	_audience.add_child(_frame)
+	_frame.add_child(_scene)
+	ScreenLayout.put(_scene, [0, 2], [0, 2], [1, -2], [1, -2])
+	_label(_name, _audience, "", "PanelTitle")
+	_label(_post, _audience, "", "SmallText")
+	_post.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_speech.theme_type_variation = "DecreeSlot"
+	_audience.add_child(_speech)
+	_label(_answer, _speech, "", "BodyText")
+	_answer.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ScreenLayout.put(_answer, [0, 14], [0, 10], [1, -14], [1, -10])
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_audience.add_child(_scroll)
+	_topics.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_topics.add_theme_constant_override("separation", UiStyle.SPACE_S)
+	_scroll.add_child(_topics)
+	_back.text = "◄ К списку"
+	_back.pressed.connect(_show_register)
+	_audience.add_child(_back)
+
+	opened.connect(_show_register)
+	GameState.energy_changed.connect(_update_register)
+
+
+func _label(label: Label, parent: Control, text: String, variation: String):
+	label.text = text
+	label.theme_type_variation = variation
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(label)
+
+
+## A card of the register: the photo, the name and what he answers for.
+func _entry(official: Dictionary) -> Button:
+	var button := Button.new()
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	button.tooltip_text = official["post"]
+	button.pressed.connect(_summon.bind(official))
+	var photo := TextureRect.new()
+	photo.texture = Officials.photo(official["id"])
+	photo.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	photo.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	photo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	button.add_child(photo)
+	ScreenLayout.put(photo, [0, 0], [0, 12], [1, 0], [0, 96])
+	var name_label := Label.new()
+	_label(name_label, button, official["name"], "BodyText")
+	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ScreenLayout.put(name_label, [0, 0], [0, 104], [1, 0], [0, 122])
+	var post := Label.new()
+	_label(post, button, official["post"], "SmallText")
+	post.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	post.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ScreenLayout.put(post, [0, 8], [0, 124], [1, -8], [1, -6])
+	return button
 
 
 func arrange(tall: bool, room: Vector2):
-	set_card_size(Vector2(minf(room.x, 560), 540) if tall else Vector2(680, 500))
-	ScreenLayout.put($Card/ChoosePage/Subtitle, [0, 24], [0, 44], [1, -24], [0, 72])
-	ScreenLayout.put(officials_list, [0, 24], [0, 92], [1, -24], [0, 420])
-	ScreenLayout.put(choose_hint, [0, 3], [1, -41], [1, -3], [1, -3])
-	for i in _posts.size():
-		# The post stands at the right end of the row, or under the name.
-		var official: Dictionary = GameState.OFFICIALS[i]
-		var button := _official_buttons[i]
-		button.text = official["name"] + ("\n " if tall else "")
-		var left := 14.0 + button.icon.get_width() + UiStyle.SPACE_L
-		_posts[i].horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if tall else HORIZONTAL_ALIGNMENT_RIGHT
-		ScreenLayout.put(_posts[i], [0, left if tall else 0.0], [0.5, 2] if tall else [0, 0], [1, -14], [0.5, 22] if tall else [1, 0])
-
-	# In a tall window the name takes two lines and the answer goes under the bust.
-	ScreenLayout.put(official_name, [0, 194], [0, 46], [1, -24], [0, 118 if tall else 86])
-	official_name.autowrap_mode = TextServer.AUTOWRAP_WORD if tall else TextServer.AUTOWRAP_OFF
-	ScreenLayout.put(official_post, [0, 194], [0, 124 if tall else 92], [1, -20], [0, 168 if tall else 114])
-	official_post.autowrap_mode = TextServer.AUTOWRAP_WORD if tall else TextServer.AUTOWRAP_OFF
-	ScreenLayout.put(answer_label, [0, 24 if tall else 194], [0, 232 if tall else 130], [1, -24], [0, 328 if tall else 226])
-	ScreenLayout.put($Card/AudiencePage/TopicsCaption, [0, 24], [0, 344 if tall else 244], [1, -24], [0, 366 if tall else 266])
-	ScreenLayout.put(topics_list, [0, 24], [0, 372 if tall else 274], [1, -24], [1, -20])
+	set_card_size(Vector2(minf(room.x, 560), minf(room.y, 780)) if tall else Vector2(860, minf(room.y, 576)))
+	ScreenLayout.put(_title, [0, 20], [0, 44], [1, -20], [0, 62])
+	_register.columns = 2 if tall else 4
+	ScreenLayout.put(_register, [0, 16], [0, 72], [1, -16], [1, -52])
+	ScreenLayout.put(_hint, [0, 3], [1, -41], [1, -3], [1, -3])
+	if tall:
+		ScreenLayout.put(_frame, [0, 16], [0, 42], [1, -16], [0, 366])
+		ScreenLayout.put(_name, [0, 18], [0, 370], [1, -150], [0, 404])
+		ScreenLayout.put(_post, [0, 18], [0, 404], [1, -16], [0, 422])
+		ScreenLayout.put(_speech, [0, 16], [0, 430], [1, -16], [0, 560])
+		ScreenLayout.put(_scroll, [0, 16], [0, 568], [1, -16], [1, -14])
+		ScreenLayout.put(_back, [1, -136], [0, 372], [1, -16], [0, 404])
+	else:
+		ScreenLayout.put(_frame, [0, 16], [0, 42], [0, 532], [0, 430])
+		ScreenLayout.put(_speech, [0, 16], [0, 438], [0, 532], [1, -16])
+		ScreenLayout.put(_name, [0, 546], [0, 42], [1, -16], [0, 78])
+		ScreenLayout.put(_post, [0, 546], [0, 80], [1, -16], [0, 120])
+		ScreenLayout.put(_scroll, [0, 546], [0, 128], [1, -16], [1, -62])
+		ScreenLayout.put(_back, [0, 546], [1, -54], [1, -16], [1, -16])
 
 
-func _show_choose_page():
-	choose_page.visible = true
-	audience_page.visible = false
-	_update_choose_state()
+func _show_register():
+	if _typing:
+		_typing.kill()
+	_choose.visible = true
+	_audience.visible = false
+	_update_register()
 
 
-func _update_choose_state():
+func _update_register():
 	var has_energy := GameState.energy > 0
-	for button in _official_buttons:
+	for button in _register.get_children():
 		button.disabled = not has_energy
-	choose_hint.text = "> Вызов на аудит стоит 1 энергию ■" if has_energy else "> Энергия на этот ход исчерпана"
+		button.get_child(0).modulate.a = 1.0 if has_energy else 0.5
+	_hint.text = "> Вызов на аудит стоит 1 энергию ■" if has_energy else "> Энергия на этот ход исчерпана"
 
 
 func _summon(official: Dictionary):
 	if not GameState.spend_energy():
 		return
 	GameState.log_audit(official["name"])
-
-	portrait_image.texture = load(official["portrait"])
-	portrait_image.material.set_shader_parameter("gathered", 0.0)
-	official_name.text = official["name"]
-	official_post.text = official["post"]
-	_say("%s входит и почтительно склоняет голову." % official["name"].get_slice(" ", 0))
-
-	for child in topics_list.get_children():
-		topics_list.remove_child(child)
+	_official = official
+	_name.text = official["name"]
+	_post.text = official["post"]
+	for child in _topics.get_children():
+		_topics.remove_child(child)
 		child.queue_free()
-	for topic in official["topics"]:
+	for topic in Officials.topics(official["id"], GameState):
 		var button := Button.new()
 		button.text = topic["q"]
+		button.theme_type_variation = "InkButton"
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		button.custom_minimum_size = Vector2(0, 40)
-		button.pressed.connect(func(): _say("— " + topic["a"]))
-		topics_list.add_child(button)
+		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		button.mouse_filter = Control.MOUSE_FILTER_PASS
+		button.pressed.connect(_ask.bind(topic, button))
+		_topics.add_child(button)
+	_scroll.scroll_vertical = 0
+	_choose.visible = false
+	_audience.visible = true
+	_scene.show_face(official["id"], official["scene"])
+	_say(official["hello"])
 
-	choose_page.visible = false
-	audience_page.visible = true
-	create_tween().tween_property(portrait_image.material, "shader_parameter/gathered", 1.0, GATHER_TIME)
+
+## The answer may come with another face and in another place.
+func _ask(topic: Dictionary, button: Button):
+	GameState.log_question(topic["q"], topic["a"])
+	button.add_theme_color_override("font_color", UiStyle.MUTED)
+	_scene.show_face(_official["id"] if topic["face"] == "*" else topic["face"],
+			_official["scene"] if topic["scene"] == "" else topic["scene"])
+	_say(topic["a"])
 
 
 ## Types the line out, character by character.
 func _say(line: String):
 	if _typing:
 		_typing.kill()
-	answer_label.text = line
-	answer_label.visible_characters = 0
+	_answer.text = line
+	_answer.visible_characters = 0
 	_typing = create_tween()
 	_typing.tween_method(_type, 0, line.length(), line.length() / TYPE_SPEED)
+	_typing.tween_callback(func(): _scene.nod = false)
 
 
 func _type(count: int):
-	if count / TICK_EVERY > answer_label.visible_characters / TICK_EVERY:
+	if count / TICK_EVERY > _answer.visible_characters / TICK_EVERY:
 		Sfx.play("type")
-	answer_label.visible_characters = count
+		_scene.nod = not _scene.nod
+	_answer.visible_characters = count

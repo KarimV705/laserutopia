@@ -33,7 +33,6 @@ var _reports: Array[Dictionary] = []
 ## Light given out this turn, by receiver.
 var _light := {}
 var _attacks := 0
-var _taken_parts := []
 
 
 static func carry_out(orders: Array, state: Node) -> Array[Dictionary]:
@@ -91,7 +90,7 @@ func _report(from: String, text: String, change: Dictionary, stamp: String):
 			real[id] = after - before
 	var report := {"from": from, "text": text, "stamp": stamp}
 	if not real.is_empty():
-		report["effect"] = describe(real)
+		report["change"] = real
 	_reports.append(report)
 
 
@@ -162,7 +161,9 @@ func _attack(legion: String, place: String) -> Array:
 	if region.defence == 0:
 		change["support"] += 4
 		_take(region, legion)
-		return ["%s занял регион: %s. Взят объект «%s». Граница Рима передвинута." % [legion, place, MapObjects.of(region.name)["name"]],
+		if _state.frontier().is_empty():
+			return ["%s занял регион: %s. Больше занимать нечего. Африка освобождена. Встречающих не было." % [legion, place], change, "Взято"]
+		return ["%s освободил регион: %s. Взят объект «%s». Граница Рима передвинута." % [legion, place, MapObjects.of(region.name)["name"]],
 				change, "Взято"]
 	var left := "Оборона противника: ещё %d." % region.defence
 	if lit:
@@ -178,8 +179,6 @@ func _take(region, legion: String):
 		if other.garrison == legion:
 			other.garrison = ""
 	region.garrison = legion
-	if MapObjects.of(region.name).get("part", false):
-		_taken_parts.append(region)
 
 
 func _region(region_name: String):
@@ -235,26 +234,21 @@ func _inspect(target: String) -> String:
 
 ## What the objects of Rome give, less the rations of the legions. Nothing leaves
 ## an isolated province; the station has materials of its own for one turn.
-func _income():
+static func income(state: Node) -> Dictionary:
 	var total := {"food": -RATIONS}
-	for region in _state.regions:
+	for region in state.regions:
 		if not region.is_roman():
 			continue
-		var runs: bool = _state.station_runs if region.region_name == STATION else not region.region_name in _state.isolated
+		var runs: bool = state.station_runs if region.region_name == STATION else not state.isolated.has(region.region_name)
 		var gives: Dictionary = MapObjects.of(region.name).get("gives", {})
 		if runs:
 			for id in gives:
 				total[id] = total.get(id, 0) + gives[id]
-	_report("Гай Туллий, квестор", "Поступления с объектов за неделю получены. Легионы за то же время ели, как обычно.", total, "Проверено")
-	for region in _taken_parts:
-		var have: int = _state.laser_parts()
-		var name: String = MapObjects.of(region.name)["name"]
-		if have < MapObjects.parts():
-			_report("Инженер", "«%s»: деталь подошла к Великому лазеру без доработки. Собрано частей: %d из %d. Чертёж по-прежнему один, просим его беречь." % [name, have, MapObjects.parts()],
-					{}, "Секретно")
-		else:
-			_report("Инженер", "«%s»: деталь установлена. Великий лазер собран. Солнца хватит всем. Просим указать, куда его направить." % name,
-					{"support": 20}, "Исполнено")
+	return total
+
+
+func _income():
+	_report("Казначей", "Поступления с объектов за неделю получены. Легионы за то же время ели, как обычно.", income(_state), "Проверено")
 
 
 ## It turns out whether the station can go on.

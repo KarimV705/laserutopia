@@ -73,8 +73,6 @@ func _fill(region):
 	object_label.text = object.get("name", "")
 	object_label.add_theme_color_override("font_color", UiStyle.INK if region.is_roman() else UiStyle.ROSE_DEEP)
 	var gives := Consequences.describe(object.get("gives", {})) + " за ход"
-	if object.get("part", false):
-		gives += "\nЧасть Великого лазера"
 	gives_label.text = gives
 	# Rome counts the loyalty of its provinces, and the defence of the others.
 	var roman: bool = region.is_roman()

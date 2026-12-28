@@ -44,8 +44,15 @@ func _print(entry: Dictionary):
 			_report(report)
 	if not audits.is_empty():
 		_section("Аудит")
-		for name in audits:
-			_line(_box, name, "BodyText")
+		for audit in audits:
+			var box := VBoxContainer.new()
+			box.mouse_filter = MOUSE_FILTER_IGNORE
+			box.add_theme_constant_override("separation", UiStyle.SPACE_XS)
+			_box.add_child(box)
+			_line(box, audit["name"], "BodyText").add_theme_color_override("font_color", UiStyle.BLOCK_COLORS["action"])
+			for line in audit["talk"]:
+				_line(box, "Цезарь: " + line["q"], "SmallText")
+				_line(box, line["a"], "BodyText")
 	_section("Указы")
 	if orders.is_empty():
 		_line(_box, "Пока ни одного." if entry.get("now", false) else "Цезарь не издал ни одного указа.", "BodyText")
@@ -82,11 +89,8 @@ func _report(report: Dictionary):
 	var from := _line(box, report["from"], "BodyText")
 	from.add_theme_color_override("font_color", UiStyle.BLOCK_COLORS["action"])
 	_line(box, GameState.with_name(report["text"]), "BodyText")
-	if report.has("effect"):
-		_line(box, "Итог: " + report["effect"], "SmallText")
-	for question in report.get("talk", []):
-		_line(box, "Цезарь: " + question["q"], "SmallText")
-		_line(box, question["a"], "BodyText")
+	if report.has("change"):
+		box.add_child(ChangeRow.new(report["change"]))
 	if report.has("article"):
 		var article := _line(box, report["article"], "SmallText")
 		article.visible = false

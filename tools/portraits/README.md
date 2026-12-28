@@ -1,15 +1,13 @@
-# Портреты сановников
+# Лица и места для аудита
 
-Бюсты взяты из открытой коллекции музея Метрополитен. Все фотографии под лицензией CC0: их можно свободно использовать и изменять.
-
-| Портрет | Файл для скрипта | Источник |
-|---|---|---|
-| Луций Валерий, `valerius.png` | `bearded.jpg` | [Marble head of a bearded man, DP331260](https://commons.wikimedia.org/wiki/File:Marble_head_of_a_bearded_man_MET_DP331260.jpg) |
-| Публий Корнелий, `cornelius.png` | `laurel.jpg` | [Marble head of a man wearing a laurel wreath, DP336032](https://commons.wikimedia.org/wiki/File:Marble_head_of_a_man_wearing_a_laurel_wreath_MET_DP336032.jpg) |
-| Гай Туллий, `tullius.png` | `young.jpg` | [Marble head of a man, DP328484](https://commons.wikimedia.org/wiki/File:Marble_head_of_a_man_MET_DP328484.jpg) |
-
-Чтобы пересобрать портреты, скачайте фотографии в одну папку под именами из второй колонки (хватит ширины 500 px) и запустите:
+`make_portraits.py` вырезает лица из фона и переводит всё в пять тонов терминала.
 
 ```
-python3 tools/portraits/make_portraits.py ПАПКА
+python3 tools/portraits/make_portraits.py ПАПКА_С_ЛИЦАМИ ПАПКА_С_ФОНАМИ
 ```
+
+- Лица: содержимое архива `char.7z` авторов игры (файлы `*-256.png`), фоны: `bg.7z`. Сами архивы в репозиторий не входят.
+- Префект Рима: [Marble head of a bearded man, DP331260](https://commons.wikimedia.org/wiki/File:Marble_head_of_a_bearded_man_MET_DP331260.jpg), музей Метрополитен, CC0. Снимок шириной 256 px положите к лицам под именем `prefect-256.png`.
+- Права на остальные картинки не проверены: среди них есть чужие фотографии и реклама (на `scipio1` и `supply3` были подписи, в игре они обрезаны). До выпуска игры их надо проверить или заменить.
+
+Кто с каким лицом и на каком фоне отвечает, записано в `scripts/officials.gd`.

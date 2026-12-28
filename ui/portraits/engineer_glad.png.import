@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bbgpe8th6gfri"
-path="res://.godot/imported/tullius.png-e71c21c8fcb3a4ba2b52fe9695766837.ctex"
+uid="uid://br4hov5ox7v8g"
+path="res://.godot/imported/engineer_glad.png-0ca26384bad07645bd154a8883b4e545.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://ui/portraits/tullius.png"
-dest_files=["res://.godot/imported/tullius.png-e71c21c8fcb3a4ba2b52fe9695766837.ctex"]
+source_file="res://ui/portraits/engineer_glad.png"
+dest_files=["res://.godot/imported/engineer_glad.png-0ca26384bad07645bd154a8883b4e545.ctex"]
 
 [params]
 
