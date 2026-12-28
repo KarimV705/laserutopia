@@ -70,7 +70,7 @@ func _show_report():
 	_clear_page()
 	var text := GameState.with_name(_report["text"])
 	if not String(_report.get("effect", "")).is_empty():
-		text += "\n\nИтог ваших указов: " + _report["effect"]
+		text += "\n\nИтог: " + _report["effect"]
 	_line(text, "BodyText")
 	for question in _report.get("questions", []):
 		var asked: bool = question in _report.get("talk", [])

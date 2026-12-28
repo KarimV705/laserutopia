@@ -2,7 +2,8 @@ class_name Chronicle
 ## The war before the player: the first turns of the history (HistoryPanel) and
 ## the reports of the first day, after «Предыстория войны по неделям». Decrees
 ## have the keys of DecreeBook but not its rules; a decree without a place is one
-## whose region the document does not name yet.
+## whose region the document does not name yet. The isolated province is taken to
+## be the one with the power station, Consequences.STATION.
 ##
 ## "trends" are the consequences of a turn, by resource: from -2 to 2.
 
@@ -106,7 +107,7 @@ const TURNS := {
 		],
 		"orders": [
 			{"action": "Оборонять", "target": "Легион II"},
-			{"action": "Изолировать", "exec": "Генерал"},
+			{"action": "Изолировать", "target": "Африка", "exec": "Генерал"},
 			{"action": "Увеличить выпуск", "target": "Энергия света", "exec": "Технолог"},
 			{"action": "Перераспределить", "target": "Энергия света", "place": "Африка", "place2": "Рим", "exec": "Снабженец"},
 			{"action": "Обнародовать", "target": "Восстановление производства", "exec": "Цензор"},
@@ -116,7 +117,7 @@ const TURNS := {
 }
 
 ## Reports waiting for the player on the first day. "questions" are what Caesar
-## may ask about a report, "change" is what it brings when the turn ends.
+## may ask about a report.
 ## Only the engineer's questions come from the document; the others are drafts.
 const FIRST_REPORTS: Array[Dictionary] = [
 	{
@@ -137,7 +138,6 @@ const FIRST_REPORTS: Array[Dictionary] = [
 			{"q": "Что это нам даёт?", "a": "Фактическая производительность пока составляет 38 процентов от проектной. Это приносит империи энергию света: +8. В будущем этот показатель продолжит расти."},
 			{"q": "Что ты имел в виду, говоря «прошу уточнить порядок распределения»?", "a": "Указанная мощность позволяет обеспечить потребности либо местной промышленности, либо имперских легионов. Потому я прошу мудро уточнить порядок распределения."},
 		],
-		"change": {"power": 8},
 	},
 	{
 		"from": "Сципион, генеральный штаб",

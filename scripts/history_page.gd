@@ -82,6 +82,8 @@ func _report(report: Dictionary):
 	var from := _line(box, report["from"], "BodyText")
 	from.add_theme_color_override("font_color", UiStyle.BLOCK_COLORS["action"])
 	_line(box, GameState.with_name(report["text"]), "BodyText")
+	if report.has("effect"):
+		_line(box, "Итог: " + report["effect"], "SmallText")
 	for question in report.get("talk", []):
 		_line(box, "Цезарь: " + question["q"], "SmallText")
 		_line(box, question["a"], "BodyText")

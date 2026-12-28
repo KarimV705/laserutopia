@@ -55,7 +55,7 @@ func _fill(region):
 	region_name.text = region.region_name
 	var fits: bool = region.region_name.length() * UiStyle.TEXT_BIG / 2 <= region_name.size.x
 	region_name.add_theme_font_size_override("font_size", UiStyle.TEXT_BIG if fits else UiStyle.TEXT)
-	owner_label.text = region.owner_name
+	owner_label.text = region.owner_name + (", изоляция" if region.region_name in GameState.isolated else "")
 	garrison_label.text = region.garrison if region.garrison != "" else "нет"
 	population_label.text = group_thousands(region.population)
 	loyalty_label.text = "%d%%" % region.loyalty

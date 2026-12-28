@@ -103,9 +103,8 @@ const ROUTINE_REPORTS: Array[Dictionary] = [
 ]
 
 ## Reports waiting for Caesar: {"from", "text"} and, if needed, "effect" (what
-## past orders led to), "stamp", "questions" ([{"q", "a"}], free to ask) and
-## "change" (resources it adds when the turn ends). What Caesar has asked is kept
-## in "talk". The first ones are in Chronicle.
+## past orders led to), "stamp" and "questions" ([{"q", "a"}], free to ask).
+## What Caesar has asked is kept in "talk". The first ones are in Chronicle.
 var reports: Array[Dictionary] = Chronicle.FIRST_REPORTS.duplicate(true)
 ## Indexes of the reports already seen.
 var _read_reports := {}
@@ -115,6 +114,11 @@ var _read_reports := {}
 var history: Array[Dictionary] = Chronicle.entries()
 ## The history has something Caesar has not looked at.
 var history_unread := true
+## Provinces closed off by decree. The one before the player isolated the
+## province of the power station.
+const FIRST_ISOLATED: Array[String] = [Consequences.STATION]
+var isolated: Array[String] = FIRST_ISOLATED.duplicate()
+var station_runs := true
 ## Officials summoned this turn.
 var audits: Array[String] = []
 
@@ -163,11 +167,9 @@ func add_order(decree: Dictionary) -> bool:
 	return true
 
 
-func process_pending_orders():
-	reports.clear()
+func _bring_reports(answers: Array[Dictionary]):
+	reports = answers
 	_read_reports.clear()
-	for order in pending_orders:
-		reports.append(DecreeBook.answer(order))
 
 	if reports.is_empty():
 		reports.append({
@@ -184,14 +186,11 @@ func process_pending_orders():
 
 
 func next_turn():
-	for report in reports:
-		var change: Dictionary = report.get("change", {})
-		for id in change:
-			resources[id] += change[id]
+	var answers := Consequences.carry_out(pending_orders, self)
 	_file_turn()
 	previous_resources = _turn_start
 	_turn_start = resources.duplicate()
-	process_pending_orders()
+	_bring_reports(answers)
 	energy = ENERGY_PER_TURN
 	energy_changed.emit()
 
@@ -258,6 +257,8 @@ func new_game():
 	history = Chronicle.entries()
 	history_unread = true
 	audits.clear()
+	isolated = FIRST_ISOLATED.duplicate()
+	station_runs = true
 	_read_reports.clear()
 	resources = FIRST_RESOURCES.duplicate()
 	previous_resources = resources.duplicate()

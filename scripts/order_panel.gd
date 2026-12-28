@@ -145,6 +145,9 @@ func _refresh():
 			block.draggable = false
 			block.picked.connect(_on_word_picked.bind(field[0]))
 			words.add_child(block)
+			# Many words: lower keys, so that all of them are in sight.
+			if field[2].size() > 12:
+				block.custom_minimum_size.y = UiStyle.KEY_HEIGHT - 8
 
 	var conflict := DecreeBook.conflict(decree, GameState.pending_orders)
 	var complete := DecreeBook.is_complete(decree)
