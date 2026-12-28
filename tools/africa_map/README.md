@@ -44,4 +44,5 @@
 ```
 godot --headless --path . --import
 godot --headless --path . -s res://tools/place_names.gd
+godot --headless --path . -s res://tools/lay_roads.gd
 ```

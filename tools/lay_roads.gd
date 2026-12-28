@@ -8,16 +8,15 @@ const OUT := "res://scripts/map_roads.gd"
 const CELL := 24.0
 ## Chains of provinces. Roman roads are solid, caravan trails dashed.
 const ROMAN := [
-	["Tingitana", "Mauretania", "Numidia", "Africa", "Tripolitania"],
-	["Cyrenaica", "Marmarica", "Aegyptus", "Sinai"],
+	["Mauretania", "Numidia", "Africa"],
+	["Cyrenaica", "Aegyptus"],
 ]
 const TRAILS := [
-	["Tripolitania", "Garamantes", "Tibesti", "Agisymba"],
-	["Mauretania", "Gaetulia", "Deserta", "Nigritia", "TheonOchema"],
-	["Atlas", "Autololes", "Perorsi", "Hesperia"],
-	["Aegyptus", "Meroe", "Axum", "AethiopiaMontana", "Barbaria"],
-	["Meroe", "AethiopiaInterior", "Sudd"],
-	["Cyrenaica", "LibyaInterior", "Tibesti"],
+	["Africa", "Garamantes", "Agisymba", "SilvaMagna"],
+	["Mauretania", "Gaetulia", "Deserta", "Nigritia"],
+	["Aegyptus", "Meroe", "Axum", "Azania"],
+	["Cyrenaica", "LibyaInterior", "Meroe"],
+	["Meroe", "Agisymba"],
 ]
 const DIRECTIONS := [Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1), Vector2i(-1, 1),
 		Vector2i(-1, 0), Vector2i(-1, -1), Vector2i(0, -1), Vector2i(1, -1)]
