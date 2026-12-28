@@ -10,7 +10,7 @@ signal blank_pressed(key: String)
 
 const STRIP := 24.0
 const PAD := 18.0
-const LINE := 32.0
+const LINE := 28.0
 const HOLE := 8.0
 const CAPTION := 136.0
 const BLANK := 260.0
@@ -48,11 +48,6 @@ func _ready():
 	typer.autostart = true
 	typer.timeout.connect(_type_letter)
 	add_child(typer)
-
-
-## Height the form needs for its fields.
-func needed_height() -> float:
-	return 14 + LINE * (DecreeBook.fields(decree).size() + 4) + 8
 
 
 func show_decree(value: Dictionary, waiting: String, decree_number: int):
@@ -102,7 +97,7 @@ func _draw():
 		y += LINE
 	y = 16.0
 	while y < size.y - HOLE:
-		_dot(Vector2(STRIP / 2, y).floor(), HOLE)
+		draw_hole(self, Vector2(STRIP / 2, y).floor(), HOLE)
 		y += 22
 	for i in range(0, int(size.y), 6):
 		draw_rect(Rect2(STRIP, i, 1, 3), UiStyle.LINE)
@@ -141,7 +136,7 @@ func _draw():
 	_text(Vector2(left, foot), signer, UiStyle.MUTED)
 
 	if stamp >= 0.0:
-		_seal(Vector2(left + 250, foot - 6), stamp)
+		draw_seal(self, Vector2(left + 250, foot - 6), 44.0, stamp)
 
 
 func _text(at: Vector2, text: String, color: Color):
@@ -153,25 +148,30 @@ func _width(text: String) -> float:
 	return _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiStyle.TEXT).x
 
 
-func _dot(centre: Vector2, width: float):
+## A tractor hole in big pixels.
+static func draw_hole(on: CanvasItem, centre: Vector2, width: float):
 	var half := width / 2
-	draw_rect(Rect2(centre - Vector2(half - 2, half), Vector2(width - 4, width)), HOLE_COLOR)
-	draw_rect(Rect2(centre - Vector2(half, half - 2), Vector2(width, width - 4)), HOLE_COLOR)
+	on.draw_rect(Rect2(centre - Vector2(half - 2, half), Vector2(width - 4, width)), HOLE_COLOR)
+	on.draw_rect(Rect2(centre - Vector2(half, half - 2), Vector2(width, width - 4)), HOLE_COLOR)
 
 
-## The round seal of Caesar. While it falls (t < 1) it is bigger and paler.
-func _seal(centre: Vector2, t: float):
+## The round seal of Caesar. While it falls (t < 1) it is bigger and paler. A
+## small one has room for one word only.
+static func draw_seal(on: CanvasItem, centre: Vector2, seal_radius: float, t := 1.0):
+	var font: Font = load(UiStyle.FONT_PATH)
 	var grow := 1.0 + (1.0 - t) * 1.2
 	var ink := UiStyle.ROSE_DEEP
 	ink.a = 0.35 + 0.65 * t
-	var radius := 44.0 * grow
-	draw_set_transform(centre, -0.25, Vector2.ONE)
-	draw_arc(Vector2.ZERO, radius, 0, TAU, 48, ink, 3.0)
-	draw_arc(Vector2.ZERO, radius - 6 * grow, 0, TAU, 48, ink, 1.5)
-	for i in 2:
-		var word: String = ["SPQR", "ЦЕЗАРЬ"][i]
-		var size_px := UiStyle.TEXT if grow < 1.3 else UiStyle.TEXT_BIG
-		var w := _font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x
-		draw_string(_font, Vector2(-w / 2, (i - 0.5) * size_px * 1.1 + _font.get_ascent(size_px) / 2).floor(), word,
-				HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, ink)
-	draw_set_transform(Vector2.ZERO)
+	var radius := seal_radius * grow
+	var big := seal_radius >= 40.0
+	on.draw_set_transform(centre, -0.25, Vector2.ONE)
+	on.draw_arc(Vector2.ZERO, radius, 0, TAU, 48, ink, 3.0 if big else 2.0)
+	if big:
+		on.draw_arc(Vector2.ZERO, radius - 6 * grow, 0, TAU, 48, ink, 1.5)
+	var lines := ["SPQR", "ЦЕЗАРЬ"] if big else ["SPQR"]
+	var size_px := UiStyle.TEXT if grow < 1.3 else UiStyle.TEXT_BIG
+	for i in lines.size():
+		var w := font.get_string_size(lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x
+		var y := (i - (lines.size() - 1) / 2.0) * size_px * 1.1 + font.get_ascent(size_px) / 2
+		on.draw_string(font, Vector2(-w / 2, y).floor(), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, ink)
+	on.draw_set_transform(Vector2.ZERO)

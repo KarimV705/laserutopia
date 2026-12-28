@@ -18,7 +18,6 @@ var decree: Dictionary = {}
 ## The blank chosen by hand; otherwise the first empty one waits.
 var _chosen := ""
 var _busy := false
-var _tall := false
 
 
 func _ready():
@@ -34,14 +33,13 @@ func _ready():
 
 
 func arrange(tall: bool, room: Vector2):
-	_tall = tall
 	var card_size := Vector2(minf(room.x, 560), minf(room.y, 780)) if tall else Vector2(860, minf(room.y, 576))
 	set_card_size(card_size)
-	var form_bottom := 44 + DecreeForm.LINE * 10 + 22
+	var form_bottom := 44 + DecreeForm.LINE * 10 + 12
 	if tall:
 		ScreenLayout.put(form, [0, 16], [0, 44], [1, -16], [0, form_bottom])
-		ScreenLayout.put(%Pick, [0, 16], [0, form_bottom + 10], [1, -16], [1, -158])
-		ScreenLayout.put(%Tray, [0, 16], [1, -150], [1, -16], [1, -46])
+		ScreenLayout.put(%Pick, [0, 16], [0, form_bottom + 10], [1, -16], [1, -208])
+		ScreenLayout.put(%Tray, [0, 16], [1, -200], [1, -16], [1, -46])
 	else:
 		ScreenLayout.put(form, [0, 16], [0, 44], [1, -300], [0, form_bottom])
 		ScreenLayout.put(%Pick, [0, 16], [0, form_bottom + 10], [1, -300], [1, -46])
@@ -49,7 +47,7 @@ func arrange(tall: bool, room: Vector2):
 	# Wide: at the foot of the form, right of the signature. Tall: beside the
 	# tray's title, as the form is too narrow for both.
 	if tall:
-		ScreenLayout.put(seal_button, [1, -200], [1, -146], [1, -20], [1, -106])
+		ScreenLayout.put(seal_button, [1, -200], [1, -196], [1, -20], [1, -156])
 	else:
 		ScreenLayout.put(seal_button, [1, -488], [0, form_bottom - 52], [1, -310], [0, form_bottom - 12])
 	words.columns = 3 if tall else 4
@@ -82,13 +80,12 @@ func _refresh():
 		if f[0] == waiting:
 			field = f
 	if field.is_empty():
-		pick_title.text = "Указ составлен. Нажмите на строку бланка, чтобы исправить её."
+		pick_title.text = "Готово. Нажмите на строку, чтобы исправить её."
 	else:
 		pick_title.text = field[1]
 		for word in field[2]:
 			var block := DecreeBlock.create(field[0], word)
 			block.draggable = false
-			block.custom_minimum_size.x = 0
 			block.picked.connect(_on_word_picked.bind(field[0]))
 			words.add_child(block)
 
@@ -118,12 +115,9 @@ func _fill_tray():
 		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		tray_list.add_child(empty)
 		return
-	for order in GameState.pending_orders:
-		var slip := Label.new()
-		slip.text = "Указ № %s\n%s" % [Roman.numeral(order["number"]), DecreeBook.describe(order)]
-		slip.theme_type_variation = "BodyText"
-		slip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		tray_list.add_child(slip)
+	# The newest on top, where the sheet has just flown.
+	for i in range(GameState.pending_orders.size() - 1, -1, -1):
+		tray_list.add_child(DecreeSlip.new(GameState.pending_orders[i]))
 
 
 func _on_blank_pressed(key: String):
@@ -154,7 +148,7 @@ func _on_seal_pressed():
 	tween.tween_interval(0.45)
 	tween.tween_callback(Sfx.play.bind("paper"))
 	var start := form.position
-	var goal: Vector2 = %Tray.position + %Tray.size / 2 - form.size * 0.1
+	var goal: Vector2 = %Tray.position + Vector2(%Tray.size.x / 2, 90) - form.size * 0.1
 	tween.tween_method(func(t): _fly(start, goal, snappedf(t, 1.0 / FLY_STEPS)), 0.0, 1.0, 0.36)
 	tween.tween_callback(_issue.bind(start))
 

@@ -21,7 +21,13 @@ static func create(block_kind: String, block_text: String) -> DecreeBlock:
 
 func _ready():
 	theme_type_variation = "Block_" + kind
-	custom_minimum_size = Vector2(130, UiStyle.KEY_HEIGHT)
+	custom_minimum_size = Vector2(130 if draggable else 0, UiStyle.KEY_HEIGHT)
+	if not draggable:
+		# Click-only words stand in tight grids: as narrow as the text allows.
+		var tight: StyleBox = get_theme_stylebox("panel").duplicate()
+		tight.content_margin_left = 6
+		tight.content_margin_right = 6
+		add_theme_stylebox_override("panel", tight)
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mouse_default_cursor_shape = Control.CURSOR_DRAG if draggable else Control.CURSOR_POINTING_HAND
 	tooltip_text = "Перетащите в поле или нажмите" if draggable else ""
