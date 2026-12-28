@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Указ — четыре макета</title>
+<style>
+@font-face { font-family: VGA; src: url("vga.ttf"); }
+:root {
+  --face: #dcd8e6; --face-light: #eeecf4; --hi: #fff; --shadow: #8c87a6;
+  --paper: #fbfaff; --ink: #18226b; --muted: #5e5a7c; --line: #b9b3cc;
+  --azure: #3f86c8; --rose: #ff4f9a; --rose-deep: #d6307a; --icon: #ff8fbe;
+  --c-action: #5b4bb0; --c-target: #c2416f; --c-place: #2f7fc1;
+  --c-exec: #1d7a73; --c-vol: #8a5a12;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  font: 16px/1.25 VGA, monospace; color: var(--ink);
+  background: #d9d4e6 repeating-linear-gradient(0deg, transparent 0 3px, rgba(24,34,107,.03) 3px 4px);
+  -webkit-font-smoothing: none;
+  display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 16px;
+}
+button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; padding: 0; }
+button:focus-visible, [tabindex]:focus-visible { outline: 2px dotted var(--ink); outline-offset: -5px; }
+.raised { background: var(--face);
+  box-shadow: inset -1px -1px var(--ink), inset 1px 1px var(--hi), inset -2px -2px var(--shadow), inset 2px 2px var(--face-light); }
+.sunken { background: var(--paper);
+  box-shadow: inset 1px 1px var(--shadow), inset -1px -1px var(--hi), inset 2px 2px var(--ink), inset -2px -2px var(--face-light); }
+.key { padding: 6px 12px; min-height: 34px; }
+.key.raised:active, .key.down { box-shadow: inset 1px 1px var(--ink), inset -1px -1px var(--hi), inset 2px 2px var(--shadow); background: var(--azure); color: #fff; }
+.seal { background: var(--ink); color: #fff; outline: 1px solid var(--ink); outline-offset: 1px; }
+.seal:disabled { background: var(--shadow); color: var(--face-light); cursor: default; }
+
+.top { width: 1080px; max-width: 100%; display: flex; gap: 8px; align-items: stretch; flex-wrap: wrap; }
+.tabs { display: flex; gap: 4px; flex: 1; flex-wrap: wrap; }
+.tabs .key { flex: 1; white-space: nowrap; }
+.energy { display: flex; align-items: center; gap: 8px; padding: 0 12px; }
+.energy i { display: inline-block; width: 12px; height: 12px; background: var(--ink); }
+.energy i.off { background: none; box-shadow: inset 0 0 0 2px var(--shadow); }
+
+.win { width: 1080px; max-width: 100%; height: 640px; padding: 4px; display: flex; flex-direction: column; }
+.title { height: 26px; display: flex; align-items: center; gap: 8px; padding: 0 4px 0 8px; color: #fff;
+  background: linear-gradient(90deg, var(--ink), var(--azure)); }
+.title b { color: var(--icon); font-weight: normal; }
+.title span { flex: 1; }
+.title .x { width: 20px; height: 18px; line-height: 14px; text-align: center; color: var(--ink); }
+.body { flex: 1; min-height: 0; position: relative; overflow: hidden; }
+.status { margin-top: 4px; padding: 5px 10px; min-height: 28px; display: flex; gap: 16px; }
+.status .warn { color: var(--rose-deep); }
+.status > span:first-child { flex: 1; }
+.note { width: 1080px; max-width: 100%; color: var(--muted); }
+
+.chip { color: #fff; padding: 6px 10px; min-height: 32px; text-align: center;
+  box-shadow: inset -1px -1px rgba(0,0,0,.55), inset 1px 1px rgba(255,255,255,.45), inset -2px -2px rgba(0,0,0,.25); }
+.chip.on { box-shadow: inset 1px 1px rgba(0,0,0,.6), inset -1px -1px rgba(255,255,255,.3); filter: brightness(.8); }
+.k-action { background: var(--c-action); } .k-target { background: var(--c-target); }
+.k-place, .k-place2 { background: var(--c-place); } .k-exec { background: var(--c-exec); } .k-vol { background: var(--c-vol); }
+.t-action { color: var(--c-action); } .t-target { color: var(--c-target); }
+.t-place, .t-place2 { color: var(--c-place); } .t-exec { color: var(--c-exec); } .t-vol { color: var(--c-vol); }
+
+/* 1. Бланк */
+.v1 { display: grid; grid-template-columns: 1fr 290px; gap: 12px; height: 100%; padding: 12px; }
+.v1-left { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.sheet { position: relative; padding: 18px 30px 16px 44px; background: var(--paper);
+  box-shadow: 3px 3px 0 rgba(24,34,107,.22), inset 0 0 0 1px var(--line);
+  background-image: repeating-linear-gradient(180deg, transparent 0 31px, #e4e0ef 31px 32px); }
+.sheet::before { content: ""; position: absolute; left: 12px; top: 10px; bottom: 10px; width: 10px;
+  background: radial-gradient(circle at 5px 8px, #d9d4e6 3.5px, transparent 4px) 0 0 / 10px 22px repeat-y; }
+.sheet .head { display: flex; justify-content: space-between; color: var(--muted); margin-bottom: 8px; }
+.sheet .line { min-height: 32px; display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 8px; padding-top: 6px; }
+.sheet .line > span:first-child { min-width: 130px; }
+.blank { border-bottom: 2px solid var(--ink); min-width: 180px; padding: 0 4px; text-align: left; }
+.blank.cur { background: #e3ecfa; }
+.blank.empty { color: var(--line); }
+.caret { display: inline-block; width: 9px; height: 15px; background: var(--ink); vertical-align: -2px; animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.sign { display: flex; justify-content: space-between; align-items: end; margin-top: 14px; gap: 12px; }
+.sign .who { border-top: 1px solid var(--ink); padding-top: 2px; min-width: 220px; color: var(--muted); }
+.stamp { position: absolute; right: 200px; bottom: 6px; width: 104px; height: 104px; border-radius: 50%;
+  border: 4px double var(--rose-deep); color: var(--rose-deep); display: grid; place-items: center; text-align: center;
+  transform: rotate(-14deg); line-height: 1.1; mix-blend-mode: multiply; }
+.stamp.hit { animation: stamp .35s steps(4) both; }
+@keyframes stamp { from { transform: rotate(-14deg) scale(2.2); opacity: 0; } to { transform: rotate(-14deg) scale(1); opacity: 1; } }
+.sheet.away { animation: away .6s steps(6) forwards; }
+@keyframes away { to { transform: translate(420px, 60px) scale(.2); opacity: 0; } }
+.pick { padding: 10px; flex: 1; min-height: 0; overflow: auto; }
+.pick h3, .tray h3 { margin: 0 0 8px; font-size: 16px; font-weight: normal; color: var(--muted); }
+.pick .grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 6px; }
+.tray { padding: 10px; display: flex; flex-direction: column; gap: 6px; min-height: 0; overflow: auto; }
+.tray .slip { padding: 6px 8px; background: var(--paper); box-shadow: 2px 2px 0 rgba(24,34,107,.18), inset 0 0 0 1px var(--line); }
+.tray .slip small { display: block; color: var(--muted); font-size: 16px; }
+.hint { color: var(--muted); }
+
+/* 2. Перфокарта */
+.v2 { height: 100%; display: flex; flex-direction: column; align-items: center; padding: 26px 12px 10px; gap: 8px; }
+.slot { width: 940px; max-width: 100%; height: 16px; background: #0d1340; box-shadow: inset 0 3px 0 #000, 0 2px 0 var(--hi); position: relative; flex: none; }
+.slot::after { content: "ВВОД КАРТЫ"; position: absolute; right: 8px; top: -20px; color: var(--muted); }
+.cardwrap { width: 940px; max-width: 100%; height: 400px; overflow: hidden; position: relative; flex: none; }
+.card { position: absolute; inset: 0; background: #f3eedc; color: #6e5226;
+  clip-path: polygon(28px 0, 100% 0, 100% 100%, 0 100%, 0 28px);
+  box-shadow: inset 0 0 0 1px #c9bb93; padding: 10px 14px; display: flex; flex-direction: column; gap: 6px; }
+.card.feed { animation: feed .9s steps(9) forwards; }
+@keyframes feed { to { transform: translateY(-110%); } }
+.card .cap { display: flex; justify-content: space-between; padding-left: 20px; }
+.card .cols { flex: 1; display: grid; grid-template-columns: 1.35fr 1fr 1.25fr 1fr .8fr; gap: 10px; min-height: 0; }
+.col { display: flex; flex-direction: column; gap: 1px; min-height: 0; overflow: hidden; }
+.col .h { border-bottom: 1px solid #c9bb93; margin-bottom: 2px; white-space: nowrap; }
+.hole { display: grid; grid-template-columns: 22px 12px 1fr; gap: 6px; align-items: center; text-align: left; padding: 0 2px; color: #6e5226; white-space: nowrap; }
+.hole .n { color: #a08a55; }
+.hole .p { width: 12px; height: 15px; box-shadow: inset 0 0 0 1px #c9bb93; }
+.hole.on .p { background: #0d1340; box-shadow: none; }
+.hole.on { color: var(--ink); }
+.hole:disabled { color: #cfc2a0; cursor: default; }
+.hole:disabled .p { box-shadow: inset 0 0 0 1px #e2d8bc; }
+.card .readout { border-top: 1px dashed #c9bb93; padding: 4px 0 0 20px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.v2 .row { display: flex; gap: 8px; }
+.tape { width: 940px; max-width: 100%; flex: 1; min-height: 40px; overflow: auto; padding: 6px 10px; white-space: pre; }
+
+/* 3. Командир */
+.v3 { height: 100%; background: var(--ink); color: #b9dcff; padding: 14px 6px 6px; display: flex; flex-direction: column; gap: 6px; outline: none; }
+.v3 .panes { flex: 1; display: grid; gap: 6px; min-height: 0; }
+.pane { border: 3px double #6fa8e8; display: flex; flex-direction: column; min-height: 0; position: relative; padding-top: 8px; min-width: 0; }
+.pane > .h { position: absolute; top: -11px; left: 50%; transform: translateX(-50%); background: var(--ink); padding: 0 6px; color: #fff; white-space: nowrap; }
+.pane.focus > .h { background: var(--azure); }
+.pane.off { border-color: #34418f; color: #4a58a8; }
+.pane.off > .h { color: #4a58a8; }
+.pane .item { text-align: left; padding: 1px 8px; color: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pane .item.sel { color: #fff36b; }
+.pane .item.sel::before { content: "√ "; }
+.pane.focus .item.cur { background: var(--azure); color: #fff; }
+.pane .foot { margin-top: auto; border-top: 1px solid #6fa8e8; padding: 2px 8px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 22px; }
+.v3 .cmd { color: #fff; white-space: nowrap; overflow: hidden; }
+.v3 .cmd .caret { background: #fff; }
+.v3 .msg { color: var(--icon); min-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fkeys { display: grid; grid-template-columns: repeat(10, minmax(0,1fr)); background: #000; }
+.fkeys button { display: flex; color: #000; text-align: left; white-space: nowrap; overflow: hidden; }
+.fkeys b { color: #fff; background: #000; padding: 0 4px; font-weight: normal; }
+.fkeys span { background: var(--azure); flex: 1; padding: 0 2px; }
+.fkeys button:disabled span { background: #34418f; color: #18226b; }
+
+/* 4. Карта */
+.v4 { height: 100%; position: relative; background: #5fc7ff; }
+.v4 svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.prov { stroke: #5a8ff0; stroke-width: 2; fill: #efedf6; }
+.prov.rome { fill: #fff; }
+.prov.can { cursor: pointer; fill: #dfeaff; }
+.prov.can:hover { fill: #b8d4ff; }
+.prov.picked { fill: #8fc0ff; stroke: var(--ink); stroke-width: 3; }
+.plabel { font: 16px VGA, monospace; fill: var(--ink); text-anchor: middle; pointer-events: none; }
+.plabel.dim { fill: #8c87a6; }
+.legion { cursor: default; }
+.legion.can { cursor: pointer; }
+.legion rect { fill: var(--c-target); stroke: #fff; stroke-width: 2; }
+.legion.can rect { stroke: var(--ink); stroke-width: 3; }
+.legion.picked rect { fill: var(--ink); }
+.legion text { font: 16px VGA, monospace; fill: #fff; text-anchor: middle; pointer-events: none; }
+.route { fill: none; stroke: var(--rose); stroke-width: 4; stroke-dasharray: 10 6; animation: march .6s linear infinite; }
+.route-halo { fill: none; stroke: #fff; stroke-width: 8; opacity: .8; }
+@keyframes march { to { stroke-dashoffset: -16; } }
+.advice { width: 260px; padding: 8px 10px; background: #ffffe1; box-shadow: inset 0 0 0 1px var(--ink), 3px 3px 0 rgba(24,34,107,.25); pointer-events: none; }
+.advice b { font-weight: normal; color: var(--c-exec); }
+.strip { position: absolute; left: 8px; right: 8px; bottom: 8px; padding: 8px; display: flex; flex-direction: column; gap: 8px; }
+.steps { display: flex; gap: 4px; flex-wrap: wrap; align-items: stretch; }
+.step { padding: 4px 10px; min-width: 120px; text-align: left; }
+.step small { display: block; font-size: 16px; }
+.step.cur { outline: 2px solid var(--ink); outline-offset: -2px; background: var(--face-light); }
+.opts { display: flex; gap: 6px; flex-wrap: wrap; min-height: 32px; align-items: center; }
+.journal4 { position: absolute; right: 8px; top: 8px; width: 260px; padding: 8px; max-height: 240px; overflow: auto; }
+.journal4 h3 { margin: 0 0 6px; font-size: 16px; font-weight: normal; color: var(--muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; }
+}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <div class="energy raised" id="energy"></div>
+  <button class="key raised" id="newturn">Новый ход</button>
+</div>
+
+<div class="win raised">
+  <div class="title"><b>¶</b><span id="wintitle">Указ.exe</span><button class="x raised" aria-label="Закрыть">✕</button></div>
+  <div class="body" id="body"></div>
+  <div class="status sunken"><span id="status"></span><span>Указ стоит 1 энергию ■</span></div>
+</div>
+<div class="note" id="note"></div>
+
+<script>
+/* ===== данные из «Системы приказов» ===== */
+const LEGIONS = ["Легион I", "Легион II", "Легион III", "Легион IV", "Легион V"];
+const OWN = ["Мавретания", "Нумидия", "Африка", "Триполитания", "Киренаика", "Египет"];
+const ENEMY = ["Гетулия", "Гарамантида", "Насамония", "Аммония", "Блеммиды", "Великая пустыня", "Ливийская пустыня", "Мероэ"];
+const RES = ["Продовольствие", "Металл", "Энергия света"];
+const SECRETS = ["Военные потери", "Запасы", "Производство"];
+const MERY = { unit: "мер", opts: ["100", "500", "1000", "5000"] };
+const DENARII = { unit: "денариев", opts: ["100", "500", "1000", "5000"] };
+
+const ACTIONS = {
+  "Атаковать":        { target: ["Легион", LEGIONS], place: ["Где", ENEMY], exec: ["Генерал"] },
+  "Оборонять":        { target: ["Легион", LEGIONS], place: ["Где", OWN], exec: ["Генерал"] },
+  "Отступить":        { target: ["Легион", LEGIONS], place: ["Куда", OWN], exec: ["Генерал", "Транспорт"] },
+  "Перераспределить": { target: ["Ресурс", RES], place: ["Откуда", OWN], place2: ["Куда", OWN], exec: ["Снабженец"], vol: MERY },
+  "Финансировать":    { target: ["Объект", ["Завод", "Электростанция", "Транспорт"]], place: ["Где", OWN], exec: ["Казначей", "Технолог"], vol: DENARII },
+  "Реквизировать":    { target: ["Ресурс", ["Продовольствие", "Металл"]], place: ["Где", OWN], exec: ["Снабженец", "Префект"], vol: MERY },
+  "Закупить":         { target: ["Ресурс", RES], exec: ["Казначей"], vol: MERY },
+  "Инспектировать":   { target: ["Отчёт", ["Казна", "Запасы", "Выпуск", "Армия"]], exec: ["Казначей", "Снабженец", "Генерал", "Цензор"] },
+  "Засекретить":      { target: ["Сведения", SECRETS], exec: ["Цензор"] },
+  "Обнародовать":     { target: ["Сведения", SECRETS], exec: ["Цензор"] },
+  "Изолировать":      { target: ["Регион", OWN.concat(ENEMY)], exec: ["Генерал", "Префект"] },
+  "Субсидировать":    { target: ["Кому", ["Население", "Хозяйство"]], place: ["Где", OWN], exec: ["Казначей", "Префект"], vol: DENARII },
+};
+const ACTION_NAMES = Object.keys(ACTIONS);
+
+/* ===== общее состояние: энергия и журнал общие для всех макетов ===== */
+const S = { variant: 0, energy: 3, turn: 1, journal: [], o: blank(), focus: 0, cur: [], busy: false, typed: {}, pick1: null };
+function blank() { return { action: null, target: null, place: null, place2: null, exec: null, vol: null }; }
+
+/* поля текущего указа: [ключ, подпись, варианты] */
+function fields(o = S.o) {
+  const f = [["action", "Действие", ACTION_NAMES]];
+  const a = ACTIONS[o.action];
+  if (!a) return f.concat([["target", "Цель", []], ["place", "Место", []], ["exec", "Исполнитель", []], ["vol", "Объём", []]]);
+  f.push(["target", a.target[0], a.target[1]]);
+  if (a.place) f.push(["place", a.place[0], a.place[1]]);
+  if (a.place2) f.push(["place2", a.place2[0], a.place2[1].filter(r => r !== o.place)]);
+  f.push(["exec", "Исполнитель", a.exec]);
+  if (a.vol) f.push(["vol", "Объём, " + a.vol.unit, a.vol.opts]);
+  return f;
+}
+function set(key, val) {
+  if (S.busy) return;
+  if (key === "action" && S.o.action !== val) {
+    S.o = blank(); S.o.action = val;
+    const a = ACTIONS[val];
+    if (a.exec.length === 1) S.o.exec = a.exec[0];
+  } else S.o[key] = val;
+  if (key === "place" && S.o.place2 === val) S.o.place2 = null;
+  sfx("key");
+  render();
+}
+function missing() { return fields().filter(([k]) => !S.o[k]); }
+function ready() { return !!S.o.action && missing().length === 0; }
+function canIssue() { return ready() && S.energy > 0 && !conflict() && !S.busy; }
+function conflict(o = S.o) {
+  if (!o.action) return null;
+  for (const j of S.journal) {
+    const p = (a, b) => (j.action === a && o.action === b) || (j.action === b && o.action === a);
+    if (o.target && j.target === o.target && p("Атаковать", "Отступить")) return `${o.target} уже получил приказ «${j.action}». Одному легиону нужно одно направление.`;
+    if (o.target && j.target === o.target && p("Засекретить", "Обнародовать")) return `«${o.target}» уже ${j.action === "Засекретить" ? "засекречены" : "обнародованы"} в этот ход.`;
+    if (ready() && j.action === o.action && j.target === o.target && j.place === o.place && j.place2 === o.place2) return "Такой указ уже издан в этот ход.";
+  }
+  return null;
+}
+function line(o) {
+  const parts = [o.action, o.target];
+  if (o.place2) parts.push(`${o.place} → ${o.place2}`); else if (o.place) parts.push(o.place);
+  if (o.vol) parts.push(`${o.vol} ${ACTIONS[o.action].vol.unit}`);
+  return parts.join(" · ") + ` (${o.exec.toLowerCase()})`;
+}
+function issue(anim) {
+  if (!canIssue()) return;
+  S.busy = true;
+  anim(() => {
+    S.journal.unshift({ ...S.o, n: S.journal.length + 1 });
+    S.energy--; S.o = blank(); S.busy = false; S.typed = {}; S.pick1 = null;
+    render();
+  });
+}
+function advice(o) {
+  const h = [...(o.action + o.target + o.place + o.place2)].reduce((s, c) => (s * 31 + c.charCodeAt(0)) % 997, 7);
+  const turns = 1 + h % 3, w = turns === 1 ? "ход" : "хода", loss = 200 + (h % 9) * 100;
+  switch (o.action) {
+    case "Атаковать": return `<b>Генерал:</b> ${o.place} падёт за ${turns} ${w}. Потери около ${loss} человек.`;
+    case "Оборонять": return `<b>Генерал:</b> ${o.place} удержим, если подвезут продовольствие.`;
+    case "Отступить": return `<b>Генерал:</b> отход займёт ${turns} ${w}. Сенат будет недоволен.`;
+    case "Перераспределить": return `<b>Снабженец:</b> обоз дойдёт за ${turns} ${w}, в пути пропадёт около ${5 + h % 10}%.`;
+    default: return "";
+  }
+}
+function statusText() {
+  if (S.energy <= 0) return ["Энергия кончилась. Нажмите «Новый ход».", true];
+  const c = conflict();
+  if (c) return [c, true];
+  if (!S.o.action) return ["Выберите действие.", false];
+  const m = missing();
+  if (m.length) return ["Осталось указать: " + m.map(f => f[1].toLowerCase().replace(/,.*/, "")).join(", ") + ".", false];
+  return ["Указ готов: " + line(S.o), false];
+}
+
+/* ===== звуки (синтез, без файлов) ===== */
+let AC;
+function sfx(kind) {
+  try {
+    AC = AC || new AudioContext();
+    const t = AC.currentTime, g = AC.createGain(); g.connect(AC.destination);
+    const noise = (dur, f, q, vol) => {
+      const b = AC.createBuffer(1, Math.floor(AC.sampleRate * dur), AC.sampleRate), d = b.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3);
+      const s = AC.createBufferSource(), bp = AC.createBiquadFilter();
+      bp.type = "bandpass"; bp.frequency.value = f; bp.Q.value = q; s.buffer = b;
+      const gg = AC.createGain(); gg.gain.value = vol;
+      s.connect(bp); bp.connect(gg); gg.connect(g); s.start(t);
+    };
+    if (kind === "key") noise(.04, 2400, 1.2, .35);
+    if (kind === "type") noise(.03, 3200, 2, .25);
+    if (kind === "stamp") { noise(.18, 180, .7, 1.4); noise(.05, 1200, 1, .3); }
+    if (kind === "feed") noise(.9, 900, .5, .5);
+    if (kind === "beep") { const o = AC.createOscillator(); o.type = "square"; o.frequency.value = 880; o.connect(g); g.gain.value = .05; o.start(t); o.stop(t + .08); }
+  } catch (e) {}
+}
+const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ===== 1. бланк на машинке ===== */
+function typed(key, text) {
+  /* слово впечатывается по буквам один раз, потом стоит целиком */
+  if (S.typed[key] === text) return text;
+  const st = S.typed["_" + key];
+  if (!st || st.full !== text) {
+    S.typed["_" + key] = { full: text, n: 0 };
+    const tick = () => {
+      const s = S.typed["_" + key];
+      if (!s || s.full !== text) return;
+      s.n++; sfx("type");
+      if (s.n >= text.length) S.typed[key] = text;
+      const el = document.querySelector(`[data-blank="${key}"] .tx`);
+      if (el) el.textContent = text.slice(0, s.n);
+      if (s.n < text.length) setTimeout(tick, reduced() ? 0 : 35);
+    };
+    setTimeout(tick, 0);
+    return "";
+  }
+  return text.slice(0, st.n);
+}
+function v1() {
+  const f = fields();
+  const curKey = S.pick1 && f.some(([k]) => k === S.pick1) ? S.pick1 : (f.find(([k]) => !S.o[k]) || [null])[0];
+  const pickField = f.find(([k]) => k === curKey);
+  const rows = f.map(([k, label]) => {
+    const v = S.o[k], isCur = k === curKey;
+    return `<div class="line"><span class="t-${k}">${label}:</span><button class="blank ${isCur ? "cur" : ""} ${v ? "" : "empty"}" data-blank="${k}" onclick="S.pick1='${k}';sfx('key');render()">` +
+      (v ? `<span class="tx">${typed(k, v)}</span>` : (isCur ? "" : "________________")) + (isCur ? '<span class="caret"></span>' : "") + "</button></div>";
+  }).join("");
+  const opts = pickField && pickField[2].length ? pickField[2].map(o =>
+    `<button class="chip k-${pickField[0]} ${S.o[pickField[0]] === o ? "on" : ""}" onclick="S.pick1=null;set('${pickField[0]}','${o}')">${o}</button>`).join("") : "";
+  const slips = S.journal.map(j => `<div class="slip">Указ № ${toRoman(j.n)}<small>${line(j)}</small></div>`).join("") ||
+    '<div class="hint">Пока пусто. Изданные указы лягут сюда.</div>';
+  return `<div class="v1">
+    <div class="v1-left">
+      <div class="sheet" id="sheet">
+        <div class="head"><span>УКАЗ № ${toRoman(S.journal.length + 1)}</span><span>15 марта 112 г. новой эры</span></div>
+        <div class="line">Повелеваю:</div>
+        ${rows}
+        <div class="sign"><span class="who">Гай Юлий Африканский, Цезарь</span>
+          <button class="key seal" ${canIssue() ? "" : "disabled"} onclick="issue(v1Stamp)">Скрепить печатью</button></div>
+      </div>
+      <div class="pick sunken"><h3>${pickField ? pickField[1] : "Всё заполнено. Нажмите на любое поле бланка, чтобы исправить."}</h3><div class="grid">${opts}</div></div>
+    </div>
+    <div class="tray sunken"><h3>Исходящие</h3>${slips}</div>
+  </div>`;
+}
+function v1Stamp(done) {
+  const sh = document.getElementById("sheet");
+  sh.insertAdjacentHTML("beforeend", '<div class="stamp hit">SPQR<br>ЦЕЗАРЬ</div>');
+  sfx("stamp");
+  setTimeout(() => { sh.classList.add("away"); sfx("feed"); }, reduced() ? 0 : 650);
+  setTimeout(done, reduced() ? 10 : 1300);
+}
+
+/* ===== 2. перфокарта ===== */
+function v2() {
+  const f = fields();
+  const spec = [["action", "Действие"], ["target", "Цель"], ["place", "Место"], ["exec", "Исполнитель"], ["vol", "Объём"]];
+  const cols = spec.map(([k, h], ci) => {
+    const fs = f.filter(([fk]) => fk === k || (k === "place" && fk === "place2"));
+    let items = [];
+    if (fs.length === 2) {
+      items = fs[0][2].map(o => ({ k: "place", o, label: "из " + o })).concat(fs[1][2].map(o => ({ k: "place2", o, label: "в " + o })));
+      h = "Откуда → куда";
+    } else if (fs.length) { items = fs[0][2].map(o => ({ k, o, label: o })); h = fs[0][1].replace(/,.*/, ""); }
+    const all = items.length ? items : Array.from({ length: 6 }, () => null);
+    return `<div class="col"><div class="h">${ci + 1}. ${h}</div>` + all.map((it, i) => {
+      const n = `<span class="n">${String(i + 1).padStart(2, "0")}</span><span class="p"></span>`;
+      return it ? `<button class="hole ${S.o[it.k] === it.o ? "on" : ""}" onclick="set('${it.k}','${it.o}')">${n}<span>${it.label}</span></button>`
+                : `<button class="hole" disabled>${n}<span>—</span></button>`;
+    }).join("") + "</div>";
+  }).join("");
+  const read = S.o.action ? f.map(([k]) => S.o[k] || "____").join(" ") : "Пробейте действие в колонке 1";
+  const tape = S.journal.map(j => `${String(j.n).padStart(3, "0")}  ПРИНЯТО  ${line(j).toUpperCase()}`).join("\n") || "Лента пуста.";
+  return `<div class="v2">
+    <div class="slot"></div>
+    <div class="cardwrap"><div class="card" id="card">
+      <div class="cap"><span>ИМПЕРСКИЙ ТЕРМИНАЛ · БЛАНК УКАЗА № ${toRoman(S.journal.length + 1)}</span><span>ФОРМА 80-К</span></div>
+      <div class="cols">${cols}</div>
+      <div class="readout">&gt; ${read}</div>
+    </div></div>
+    <div class="row">
+      <button class="key raised" onclick="S.o=blank();sfx('key');render()">Новая карта</button>
+      <button class="key seal" ${canIssue() ? "" : "disabled"} onclick="issue(v2Feed)">Подать карту в терминал</button>
+    </div>
+    <div class="tape sunken">${tape}</div>
+  </div>`;
+}
+function v2Feed(done) {
+  document.getElementById("card").classList.add("feed"); sfx("feed");
+  setTimeout(() => { sfx("beep"); done(); }, reduced() ? 10 : 950);
+}
+
+/* ===== 3. панели, как в Norton Commander ===== */
+function v3() {
+  const f = fields();
+  S.focus = Math.min(S.focus, f.length - 1);
+  const html = f.map(([k, label, opts], i) => {
+    const off = !S.o.action && i > 0;
+    const c = Math.min(S.cur[i] || 0, Math.max(opts.length - 1, 0));
+    return `<div class="pane ${i === S.focus ? "focus" : ""} ${off ? "off" : ""}"><div class="h">${label.replace(/,.*/, "")}</div>` +
+      opts.map((o, j) => `<button class="item ${S.o[k] === o ? "sel" : ""} ${j === c ? "cur" : ""}" onclick="S.focus=${i};S.cur[${i}]=${j};set('${k}','${o}')">${o}</button>`).join("") +
+      `<div class="foot">${S.o[k] || (off ? "" : "не выбрано")}</div></div>`;
+  }).join("");
+  const words = f.filter(([k]) => S.o[k]).map(([k]) => S.o[k].toUpperCase().replace(/ /g, "_"));
+  const [st, warn] = statusText();
+  const msg = warn ? "! " + st : (S.journal[0] ? "Издан: " + line(S.journal[0]) : "Нажмите сюда. Стрелки: выбор, Enter: отметить, F5: издать, F8: сброс");
+  return `<div class="v3" id="v3" tabindex="0" onkeydown="v3Key(event)">
+    <div class="panes" style="grid-template-columns: repeat(${f.length}, minmax(0,1fr))">${html}</div>
+    <div class="msg">${msg}</div>
+    <div class="cmd">C:\\SPQR\\УКАЗЫ&gt; ${words.join(" ")}<span class="caret"></span></div>
+    <div class="fkeys">
+      <button onclick="sfx('beep')"><b>1</b><span>Помощь</span></button>
+      <button><b>2</b><span>Энерг ${S.energy}</span></button>
+      <button><b>3</b><span>Журнал</span></button>
+      <button><b>4</b><span>Правка</span></button>
+      <button ${canIssue() ? "" : "disabled"} onclick="issue(v3Done)"><b>5</b><span>Издать</span></button>
+      <button><b>6</b><span>Отлож</span></button>
+      <button><b>7</b><span>Найти</span></button>
+      <button onclick="S.o=blank();S.focus=0;render()"><b>8</b><span>Сброс</span></button>
+      <button><b>9</b><span>Меню</span></button>
+      <button><b>10</b><span>Выход</span></button>
+    </div>
+  </div>`;
+}
+function v3Key(e) {
+  const f = fields(), i = S.focus, n = f[i][2].length, k = e.key;
+  if (k === "ArrowRight") S.focus = (i + 1) % f.length;
+  else if (k === "ArrowLeft") S.focus = (i - 1 + f.length) % f.length;
+  else if (k === "ArrowDown") S.cur[i] = Math.min((S.cur[i] || 0) + 1, n - 1);
+  else if (k === "ArrowUp") S.cur[i] = Math.max((S.cur[i] || 0) - 1, 0);
+  else if (k === "Enter" || k === " ") { if (n) { set(f[i][0], f[i][2][S.cur[i] || 0]); S.focus = Math.min(i + 1, fields().length - 1); } }
+  else if (k === "F5") { e.preventDefault(); issue(v3Done); return; }
+  else if (k === "F8") { S.o = blank(); S.focus = 0; }
+  else return;
+  e.preventDefault(); sfx("key"); render(); document.getElementById("v3").focus();
+}
+function v3Done(done) { sfx("beep"); done(); document.getElementById("v3").focus(); }
+
+/* ===== 4. цель на карте ===== */
+const MAP = {
+  "Мавретания": [[60,180],[230,160],[250,250],[70,262]],
+  "Нумидия": [[230,160],[360,150],[370,240],[250,250]],
+  "Африка": [[360,150],[450,135],[470,230],[370,240]],
+  "Триполитания": [[450,135],[600,190],[600,262],[470,230]],
+  "Киренаика": [[600,190],[760,165],[770,262],[600,262]],
+  "Египет": [[760,165],[930,150],[940,300],[770,262]],
+  "Гетулия": [[70,262],[250,250],[260,380],[60,392]],
+  "Гарамантида": [[250,250],[470,230],[480,390],[260,380]],
+  "Насамония": [[470,230],[600,262],[610,390],[480,390]],
+  "Аммония": [[600,262],[770,262],[780,400],[610,390]],
+  "Блеммиды": [[770,262],[940,300],[950,420],[780,400]],
+  "Великая пустыня": [[60,392],[260,380],[480,390],[470,560],[50,560]],
+  "Ливийская пустыня": [[480,390],[610,390],[780,400],[790,560],[470,560]],
+  "Мероэ": [[780,400],[950,420],[960,560],[790,560]],
+};
+const LEGION_AT = { "Легион I": "Мавретания", "Легион II": "Нумидия", "Легион III": "Африка", "Легион IV": "Киренаика", "Легион V": "Египет" };
+const center = p => [p.reduce((s, q) => s + q[0], 0) / p.length, p.reduce((s, q) => s + q[1], 0) / p.length];
+function v4() {
+  const f = fields();
+  const curKey = (f.find(([k]) => !S.o[k]) || [null])[0];
+  const curField = f.find(([k]) => k === curKey);
+  const pickRegion = !!curField && (curKey === "place" || curKey === "place2" || (curKey === "target" && S.o.action === "Изолировать"));
+  const pickLegion = !!curField && curKey === "target" && curField[2] === LEGIONS;
+  const allowed = pickRegion ? curField[2] : [];
+  const chosen = [S.o.place, S.o.place2, S.o.action === "Изолировать" ? S.o.target : null].filter(Boolean);
+  const provs = Object.entries(MAP).map(([n, p]) => {
+    const can = allowed.includes(n), [cx, cy] = center(p);
+    const cls = `prov ${OWN.includes(n) ? "rome" : ""} ${can ? "can" : ""} ${chosen.includes(n) ? "picked" : ""}`;
+    return `<polygon class="${cls}" points="${p.map(q => q.join(",")).join(" ")}" ${can ? `onclick="set('${curKey}','${n}')"` : ""}><title>${n}</title></polygon>` +
+      `<text class="plabel ${pickRegion && !can && !chosen.includes(n) ? "dim" : ""}" x="${cx}" y="${cy + 18}">${n.toUpperCase()}</text>`;
+  }).join("");
+  const legions = LEGIONS.map(l => {
+    const [cx, cy] = center(MAP[LEGION_AT[l]]);
+    const cls = `legion ${pickLegion ? "can" : ""} ${S.o.target === l ? "picked" : ""}`;
+    return `<g class="${cls}" ${pickLegion ? `onclick="set('target','${l}')"` : ""}><rect x="${cx - 24}" y="${cy - 26}" width="48" height="22"></rect><text x="${cx}" y="${cy - 10}">${l.split(" ")[1]}</text></g>`;
+  }).join("");
+  /* маршрут от легиона (или источника) к цели, с поворотом под 45°, как дороги на карте */
+  let from = null, to = null;
+  if (LEGION_AT[S.o.target] && S.o.place) { from = center(MAP[LEGION_AT[S.o.target]]); from[1] -= 15; to = center(MAP[S.o.place]); }
+  if (S.o.place && S.o.place2) { from = center(MAP[S.o.place]); to = center(MAP[S.o.place2]); }
+  let route = "", adv = "";
+  if (from && to) {
+    const dx = to[0] - from[0], dy = to[1] - from[1], s = Math.min(Math.abs(dx), Math.abs(dy));
+    const mid = [from[0] + Math.sign(dx) * s, from[1] + Math.sign(dy) * s];
+    const d = `M${from[0]},${from[1]} L${mid[0]},${mid[1]} L${to[0]},${to[1]}`;
+    route = `<path class="route-halo" d="${d}"></path><path class="route" d="${d}"></path><circle cx="${to[0]}" cy="${to[1]}" r="7" fill="#ff4f9a" stroke="#fff" stroke-width="2"></circle>`;
+    const a = advice(S.o);
+    if (a) adv = `<foreignObject x="${to[0] > 680 ? to[0] - 290 : to[0] + 20}" y="${to[1] - 100}" width="272" height="90"><div xmlns="http://www.w3.org/1999/xhtml" class="advice">${a}</div></foreignObject>`;
+  }
+  const steps = f.map(([k, label]) => `<button class="step raised ${k === curKey ? "cur" : ""}" onclick="${k === "action" ? "S.o=blank()" : `S.o['${k}']=null`};sfx('key');render()"><small class="t-${k}">${label.replace(/,.*/, "")}</small>${S.o[k] || "…"}</button>`).join("");
+  let opts;
+  if (!curField) opts = `<span class="hint">Указ готов. Нажмите на шаг, чтобы изменить его.</span>`;
+  else if (pickRegion) opts = `<span class="hint">Нажмите на провинцию на карте (${curField[1].toLowerCase()}). Подходящие подсвечены.</span>`;
+  else if (pickLegion) opts = `<span class="hint">Нажмите на легион на карте или здесь:</span>` + LEGIONS.map(o => `<button class="chip k-target" onclick="set('target','${o}')">${o}</button>`).join("");
+  else opts = curField[2].map(o => `<button class="chip k-${curKey}" onclick="set('${curKey}','${o}')">${o}</button>`).join("");
+  const j = S.journal.map(x => `<div>${toRoman(x.n)}. ${line(x)}</div>`).join("") || '<div class="hint">Пока ничего.</div>';
+  return `<div class="v4">
+    <svg viewBox="0 0 1000 690" preserveAspectRatio="xMidYMin meet" aria-label="Карта Африки">
+      <rect width="1000" height="690" fill="#5fc7ff"></rect>
+      <polygon points="330,0 470,0 462,30 520,84 534,104 512,112 470,74 430,52 380,30" fill="#fff6c8" stroke="#5a8ff0" stroke-width="2"></polygon>
+      <text class="plabel" x="410" y="22">ИТАЛИЯ</text>
+      ${provs}${route}${legions}${adv}
+    </svg>
+    <div class="journal4 raised"><h3>Издано за ход</h3>${j}</div>
+    <div class="strip raised">
+      <div class="steps">${steps}
+        <button class="key seal" style="margin-left:auto" ${canIssue() ? "" : "disabled"} onclick="issue(d=>{sfx('stamp');d()})">Издать указ</button></div>
+      <div class="opts">${opts}</div>
+    </div>
+  </div>`;
+}
+
+/* ===== оболочка ===== */
+const VARIANTS = [
+  ["1. Бланк на машинке", "Указ.exe — бланк", v1, "Слова впечатываются в бланк с пропусками. Внизу варианты для текущего пропуска; нажмите на любой пропуск, чтобы исправить. Печать, потом лист уходит в «Исходящие»."],
+  ["2. Перфокарта", "Указ.exe — перфокарта", v2, "Каждое слово пробивает отверстие. Колонки меняются под действие: у «Перераспределить» появляется «откуда → куда», у «Закупить» нет места. Карта уезжает в щель, ответ печатается на ленте."],
+  ["3. Командир", "УКАЗ.COM", v3, "Панели как в Norton Commander, их столько, сколько полей у действия. Нажмите на синий экран и управляйте с клавиатуры: стрелки, Enter, F5 издать, F8 сброс. Мышью тоже работает."],
+  ["4. Цель на карте", "Указ.exe — карта", v4, "Окно стало полосой внизу, место и легион выбираются на карте. Маршрут тянется дорожкой с поворотом под 45°, советник сразу говорит, что будет. Попробуйте «Атаковать» и «Перераспределить»."],
+];
+function toRoman(n) { const r = [[10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]]; let s = ""; for (const [v, c] of r) while (n >= v) { s += c; n -= v; } return s; }
+function render() {
+  const [, title, fn, note] = VARIANTS[S.variant];
+  document.getElementById("tabs").innerHTML = VARIANTS.map((v, i) =>
+    `<button class="key raised ${i === S.variant ? "down" : ""}" role="tab" aria-selected="${i === S.variant}" onclick="if(!S.busy){S.variant=${i};sfx('key');render()}">${v[0]}</button>`).join("");
+  document.getElementById("energy").innerHTML = `Ход ${toRoman(S.turn)} · Энергия ` + [0, 1, 2].map(i => `<i class="${i < S.energy ? "" : "off"}"></i>`).join("");
+  document.getElementById("wintitle").textContent = title;
+  document.getElementById("body").innerHTML = fn();
+  const [st, warn] = statusText();
+  document.getElementById("status").innerHTML = `<span class="${warn ? "warn" : ""}">${st}</span>`;
+  document.getElementById("note").textContent = note;
+}
+document.getElementById("newturn").onclick = () => { if (S.busy) return; S.energy = 3; S.turn++; S.journal = []; S.o = blank(); sfx("beep"); render(); };
+render();
+</script>
+</body>
+</html>
